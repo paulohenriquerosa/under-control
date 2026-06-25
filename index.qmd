@@ -1,0 +1,28 @@
+---
+pagetitle: "Início | CORE Lab"
+listing:
+  id: posts-listing
+  contents: posts
+  sort: "date desc"
+  type: default
+  categories: false
+  sort-ui: false
+  filter-ui: false
+  fields: [date, title, description, image]
+page-layout: full
+title-block-banner: false
+---
+
+::: {style="margin-bottom: 4rem; margin-top: 2rem;"}
+`[SYS_ONLINE]`
+
+# CORE Lab
+<p class="lead" style="max-width: 600px; margin-top: 1rem;">Engenharia de software em nível de sistema. Abordagens determinísticas para modelos estocásticos, pipelines massivos de GeoDataScience e infraestruturas de baixa latência em Rust, Python e Node.js.</p>
+:::
+
+---
+
+<h2 style="margin-bottom: 2rem; margin-top: 3rem;">Entradas Recentes</h2>
+
+::: {#posts-listing}
+:::

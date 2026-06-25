@@ -1,0 +1,51 @@
+project:
+  type: website
+  output-dir: docs
+  render:
+    - "*.qmd"
+    - "posts/"
+    - "!en/"
+
+lang: pt-BR
+
+filters:
+  - cover.lua
+
+website:
+  title: "CORE Lab"
+  page-footer:
+    left: "© 2026 Paulo Henrique Rosa. CORE Lab."
+    right: 
+      - icon: github
+        href: https://github.com/paulohenriquerosa
+      - icon: linkedin
+        href: https://www.linkedin.com/in/paulo-henrique-rosa/
+  navbar:
+    left:
+      - text: "Início"
+        href: index.qmd
+      - text: "Laboratório"
+        href: index.qmd
+      - text: "Sobre"
+        href: about.qmd
+    right:
+      - icon: github
+        href: https://github.com/paulohenriquerosa
+      - icon: linkedin
+        href: https://www.linkedin.com/in/paulo-henrique-rosa/
+      - text: "🇺🇸 English"
+        id: lang-switch
+        href: javascript:void(0)
+
+format:
+  html:
+    theme:
+      light: custom.scss
+      dark: custom-dark.scss
+    include-in-header: language-switch.html
+    toc: true
+    toc-location: right
+    toc-title: "Outline"
+    code-fold: false
+    code-copy: false
+    html-math-method: mathjax

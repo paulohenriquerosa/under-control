@@ -1,0 +1,47 @@
+project:
+  type: website
+  output-dir: docs
+
+lang: en
+
+filters:
+  - ../cover.lua
+
+website:
+  title: "Core Engineering Lab"
+  page-footer:
+    left: "© 2026 Paulo Henrique Rosa. Core Engineering Lab."
+    right: 
+      - icon: github
+        href: https://github.com/
+      - icon: linkedin
+        href: https://linkedin.com/
+  navbar:
+    left:
+      - text: "Index"
+        href: index.qmd
+      - text: "Laboratory"
+        href: index.qmd
+      - text: "About"
+        href: about.qmd
+    right:
+      - icon: github
+        href: https://github.com/
+      - icon: linkedin
+        href: https://linkedin.com/
+      - text: "🇧🇷 Português"
+        id: lang-switch
+        href: javascript:void(0)
+
+format:
+  html:
+    theme:
+      light: ../custom.scss
+      dark: ../custom-dark.scss
+    include-in-header: ../language-switch.html
+    toc: true
+    toc-location: right
+    toc-title: "Outline"
+    code-fold: false
+    code-copy: false
+    html-math-method: mathjax

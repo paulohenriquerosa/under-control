@@ -1,0 +1,15 @@
+---
+pagetitle: "404 | CORE Lab"
+title-block-banner: false
+---
+
+::: {style="text-align: center; margin-top: 15vh;"}
+`[SYS_ERROR_404]`
+
+<h1 style="font-size: 2.5rem; font-weight: 800; letter-spacing: -0.04em; margin-top: 1rem; margin-bottom: 1rem;">404: Not Found</h1>
+<p class="lead" style="max-width: 600px; margin: 1rem auto; color: var(--bs-secondary-color);">The technical documentation or endpoint you requested does not exist or has been moved.</p>
+
+<div style="margin-top: 3rem;">
+<a href="/en/index.html" class="btn btn-outline-primary" style="font-family: var(--bs-font-monospace); font-size: 0.875rem;">← HOME</a>
+</div>
+:::

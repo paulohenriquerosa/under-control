@@ -1,0 +1,9 @@
+---
+title: "Sobre Mim"
+---
+
+# CORE Lab
+
+Este é o laboratório técnico estrito de um Engenheiro de Software Principal. O espaço é dedicado à documentação de arquiteturas de sistemas de base, processamento estocástico e algoritmos de alta performance. 
+
+O escopo de pesquisa e implementação abrange desde pipelines de GeoDataScience para sensoriamento remoto massivo até modelos quantitativos para precificação e trading. O objetivo é unificar inferência de IA (visão computacional/modelos embarcados) e infraestruturas escaláveis em Rust, Python e Node.js. A ênfase analítica permanece sobre restrições físicas da máquina, localidade de cache, precisão de ponto flutuante e determinismo de execução.
