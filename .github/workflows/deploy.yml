@@ -34,7 +34,7 @@ jobs:
         uses: quarto-dev/quarto-actions/setup@v2
 
       - name: Render Quarto Project
-        run: quarto render
+        run: make build
 
       - name: Deploy to gh-pages Branch
         uses: peaceiris/actions-gh-pages@v4
