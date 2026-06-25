@@ -1,5 +1,0 @@
-# This file is used internally by FFMPEG.
-file 'file:/Users/paulohenrique/Desktop/work/core-engineering-lab/posts/integracao-rk4/media/videos/integracao-rk4/720p30/partial_movie_files/SpringSystem/1987512680_1899119993_223132457.mp4'
-file 'file:/Users/paulohenrique/Desktop/work/core-engineering-lab/posts/integracao-rk4/media/videos/integracao-rk4/720p30/partial_movie_files/SpringSystem/2538612922_4071516364_3792481826.mp4'
-file 'file:/Users/paulohenrique/Desktop/work/core-engineering-lab/posts/integracao-rk4/media/videos/integracao-rk4/720p30/partial_movie_files/SpringSystem/2538612922_2144647167_1549502068.mp4'
-file 'file:/Users/paulohenrique/Desktop/work/core-engineering-lab/posts/integracao-rk4/media/videos/integracao-rk4/720p30/partial_movie_files/SpringSystem/2538612922_4247107814_1240509965.mp4'
