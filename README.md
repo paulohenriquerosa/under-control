@@ -101,15 +101,28 @@ Se um post novo precisar de outra biblioteca, adicione ao `requirements.txt`.
 
 ## Publicar
 
-A cada push no branch `main`, o workflow `.github/workflows/publish.yml` renderiza o site e publica o resultado no branch `gh-pages`.
+O site é publicado no GitHub Pages em <https://paulohenriquerosa.github.io/under-control/>.
 
-Configuração necessária no GitHub (uma vez):
+A publicação é automática: a cada push no branch `main`, o workflow `.github/workflows/publish.yml` renderiza o site e envia o resultado para o branch `gh-pages`. Em seguida o GitHub Pages publica o conteúdo desse branch. O processo leva cerca de 2 minutos.
 
-1. Em **Settings > Actions > General > Workflow permissions**, marque **Read and write permissions**.
-2. Em **Settings > Pages**, escolha **Deploy from a branch**, branch `gh-pages`, pasta `/ (root)`.
+Antes do push, renderize localmente e faça commit de `_freeze/`, porque o workflow usa a saída congelada em vez de executar o código dos posts.
 
-Para publicar manualmente a partir da sua máquina:
+Para acompanhar a publicação:
 
 ```bash
-quarto publish gh-pages
+gh run list --limit 3
 ```
+
+Para publicar de novo sem um commit novo, rode o workflow manualmente na aba **Actions** do repositório (botão **Run workflow** em "Publicar site") ou pelo terminal:
+
+```bash
+gh workflow run publish.yml
+```
+
+### Configuração do repositório
+
+Já está feita e só precisa ser revista se o repositório for recriado:
+
+- O repositório é público, porque o plano gratuito do GitHub só oferece Pages para repositórios públicos.
+- Em **Settings > Pages**, a origem é **Deploy from a branch**, branch `gh-pages`, pasta `/ (root)`.
+- O workflow declara `permissions: contents: write`, o que basta para o push no `gh-pages`.
