@@ -1,0 +1,566 @@
+---
+title: "Controle PID de velocidade de um motor CC"
+description: "Do modelo elétrico e mecânico do motor ao controlador PID com saturação e anti-windup, com análise em frequência, simulação discreta e um simulador interativo no navegador."
+date: "2026-12-17"
+categories: [sistemas-de-controle, ogata, pid]
+image: "cover.png"
+bibliography: references.bib
+lightbox: auto
+code-annotations: below
+---
+
+## Pergunta {#sec-pergunta}
+
+Um motor de corrente contínua alimentado por uma fonte de 12 V deve girar a uma velocidade de referência e mantê-la. Que controlador faz o eixo chegar à velocidade certa, rápido e sem passar muito do ponto, sem pedir à fonte uma tensão que ela não tem?
+
+A pergunta parece resolvida por qualquer livro de controle, e em parte é: o controlador PID clássico resolve o problema linear em poucas linhas. O interesse está no que o livro costuma deixar para depois: a tensão de pico que o controlador pede, o que acontece quando a fonte satura e como o termo integral se comporta nesse momento.
+
+Os requisitos de projeto, adaptados de @ctms, estão na @tbl-requisitos.
+
+| Requisito                                  | Valor            |
+|:-------------------------------------------|:-----------------|
+| Tempo de acomodação (critério de 2%)       | menor que 2 s    |
+| Sobressinal                                | menor que 5%     |
+| Erro em regime para degrau de referência   | menor que 1%     |
+| Tensão de armadura                         | entre -12 V e 12 V |
+
+: Requisitos de desempenho para uma referência em degrau de 1 rad/s. O limite de tensão é acrescentado aqui; o tutorial original não o impõe. {#tbl-requisitos}
+
+::: {.column-margin}
+A referência de 1 rad/s (cerca de 9,5 rpm) é pequena de propósito: o sistema é linear, então qualquer outra amplitude escala a resposta. O que não escala é a saturação, assunto da @sec-saturacao.
+:::
+
+## Modelo {#sec-modelo}
+
+### Equações do motor
+
+O motor é modelado por um circuito de armadura com resistência $R$ e indutância $L$, acoplado a um rotor com momento de inércia $J$ e atrito viscoso $b$ [@ogata2010, cap. 3; @franklin2019, cap. 2]. A tensão aplicada $V$ é a entrada e a velocidade angular $\omega$ é a saída. O acoplamento eletromecânico tem duas faces: o torque é proporcional à corrente, $\tau = K_t\, i$, e a força contraeletromotriz é proporcional à velocidade, $e = K_e\, \omega$.[^constantes]
+
+[^constantes]: Em unidades do SI, $K_t$ em N·m/A e $K_e$ em V·s/rad têm o mesmo valor numérico, consequência da conservação de energia no acoplamento. Por isso o modelo usa uma única constante $K$.
+
+A lei das malhas no circuito de armadura e a segunda lei de Newton para rotação dão:
+
+$$
+L \frac{di}{dt} + R\, i = V - K \omega
+$$ {#eq-eletrica}
+
+$$
+J \frac{d\omega}{dt} + b\, \omega = K i
+$$ {#eq-mecanica}
+
+Aplicando a transformada de Laplace com condições iniciais nulas e eliminando a corrente entre a @eq-eletrica e a @eq-mecanica, chega-se à função de transferência da planta:
+
+$$
+P(s) = \frac{\Omega(s)}{V(s)} = \frac{K}{(J s + b)(L s + R) + K^2}
+$$ {#eq-planta}
+
+Os valores numéricos, da @tbl-parametros, são os do motor de referência de @ctms. Não foram medidos em um motor real; a @sec-limitacoes discute o que isso implica.
+
+| Símbolo | Descrição                         | Valor | Unidade      |
+|:-------:|:----------------------------------|------:|:-------------|
+| $J$     | Momento de inércia do rotor       | 0,01  | kg·m²        |
+| $b$     | Coeficiente de atrito viscoso     | 0,1   | N·m·s        |
+| $K$     | Constante de torque e de força contraeletromotriz | 0,01 | N·m/A |
+| $R$     | Resistência de armadura           | 1     | Ω            |
+| $L$     | Indutância de armadura            | 0,5   | H            |
+
+: Parâmetros do motor. {#tbl-parametros}
+
+```{python}
+#| label: setup
+#| code-fold: true
+#| code-summary: "Parâmetros e funções auxiliares"
+import warnings
+import numpy as np
+import matplotlib.pyplot as plt
+import control as ct
+
+# Avisos espúrios de ponto flutuante do BLAS do macOS no produto matricial da control.
+warnings.filterwarnings("ignore", category=RuntimeWarning, module="control")
+
+plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False,
+                     "font.size": 10})
+AZUL, LARANJA, VERDE, CINZA = "#3a87c0", "#e8933a", "#3a9a5b", "#888888"
+
+J, b, K, R, L = 0.01, 0.1, 0.01, 1.0, 0.5
+s = ct.tf("s")
+P = K / ((J * s + b) * (L * s + R) + K**2)
+
+def pid(Kp, Ki, Kd):
+    return Kp + Ki / s + Kd * s
+
+def br(x, casas=1):
+    """Formata um número com vírgula decimal."""
+    return f"{x:.{casas}f}".replace(".", ",")
+
+def metricas(t, w, ref=1.0, faixa=0.02):
+    """Sobressinal [%], tempo de acomodação [s], tempo de subida 10-90% [s] e erro final."""
+    sobressinal = max(0.0, (w.max() - ref) / ref * 100)
+    fora = np.flatnonzero(np.abs(w - ref) > faixa * ref)
+    t_acom = t[min(fora[-1] + 1, len(t) - 1)] if fora.size else 0.0
+    t_sub = t[np.argmax(w >= 0.9 * ref)] - t[np.argmax(w >= 0.1 * ref)]
+    return sobressinal, t_acom, t_sub, ref - w[-1]
+```
+
+O ganho estático e os polos de malha aberta saem diretamente da @eq-planta:
+
+```{python}
+#| label: malha-aberta
+polos_P = np.sort(ct.poles(P).real)
+ganho_dc = ct.dcgain(P)
+print("Polos da planta [1/s]:", np.round(polos_P, 3))
+print(f"Ganho estático: {ganho_dc:.4f} (rad/s)/V")
+```
+
+```{python}
+#| label: fig-malha-aberta
+#| fig-cap: "Resposta da planta a um degrau de 1 V, sem controle. A velocidade se acomoda em cerca de 0,1 rad/s."
+#| column: margin
+#| echo: false
+t_ma, w_ma = ct.step_response(P, T=np.linspace(0, 3, 301))
+fig, ax = plt.subplots(figsize=(3.2, 2.4))
+ax.plot(t_ma, w_ma, color=AZUL, lw=2)
+ax.set_xlabel("Tempo [s]")
+ax.set_ylabel("ω [rad/s]")
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+A planta tem dois polos reais, em `{python} br(polos_P[0], 2)` e `{python} br(polos_P[1], 2)` s⁻¹. Eles ficam perto de $b/J = 10$ s⁻¹ e $R/L = 2$ s⁻¹: neste motor, com indutância alta, a dinâmica elétrica é a mais lenta. O ganho estático é de apenas `{python} br(ganho_dc, 3)` (rad/s)/V, então em malha aberta seriam necessários cerca de 10 V para chegar a 1 rad/s, e qualquer variação de carga mudaria a velocidade final (@fig-malha-aberta).
+
+### Malha de controle
+
+A estratégia é a realimentação unitária da @fig-diagrama: um sensor mede a velocidade, o erro $e = r - \omega$ alimenta o controlador e a saída do controlador passa por uma saturação, que representa o limite da fonte, antes de chegar ao motor.
+
+```{mermaid}
+%%| label: fig-diagrama
+%%| fig-cap: "Malha de controle de velocidade com realimentação unitária. O bloco de saturação limita a tensão de armadura a ±12 V."
+flowchart LR
+    r(["r"]) --> soma(("Σ"))
+    soma -- "e" --> C["Controlador PID"]
+    C -- "u" --> S["Saturação ±12 V"]
+    S -- "V" --> M["Motor P(s)"]
+    M --> w(["ω"])
+    M -- "sensor" --> soma
+```
+
+::: {#def-pid}
+
+## Controlador PID
+
+Um controlador proporcional, integral e derivativo calcula o sinal de controle a partir do erro $e(t)$ como
+
+$$
+u(t) = K_p\, e(t) + K_i \int_0^t e(\theta)\, d\theta + K_d \frac{de(t)}{dt},
+\qquad
+C(s) = K_p + \frac{K_i}{s} + K_d\, s,
+$$ {#eq-pid}
+
+em que $K_p$, $K_i$ e $K_d$ são os ganhos proporcional, integral e derivativo [@astrom2021, cap. 11].
+
+:::
+
+## Análise {#sec-analise}
+
+### Erro em regime
+
+O primeiro candidato é o controlador proporcional, com $K_i = K_d = 0$. O teorema do valor final mostra por que ele não basta.
+
+::: {#thm-valor-final}
+
+## Teorema do valor final
+
+Se $sE(s)$ tem todos os polos no semiplano esquerdo aberto, então
+
+$$
+\lim_{t \to \infty} e(t) = \lim_{s \to 0} s\, E(s).
+$$
+
+:::
+
+Na malha da @fig-diagrama, sem saturação, o erro é $E(s) = R(s) / (1 + C(s) P(s))$. Para uma referência em degrau unitário, $R(s) = 1/s$, e o teorema dá:
+
+$$
+e_\infty = \frac{1}{1 + C(0)\, P(0)}.
+$$ {#eq-erro-regime}
+
+::: {.proof}
+Com $R(s) = 1/s$, $sE(s) = 1/(1 + C(s)P(s))$. Se a malha fechada é estável, os polos de $sE(s)$ estão no semiplano esquerdo, e o limite para $s \to 0$ é obtido substituindo $s = 0$, o que leva à @eq-erro-regime. Quando $C(s)$ tem um integrador, $C(0) \to \infty$ e o erro vai a zero.
+:::
+
+```{python}
+#| label: erro-p
+Kp_so = 100
+e_inf_P = 1 / (1 + Kp_so * ganho_dc)
+print(f"Erro em regime com Kp = {Kp_so}: {e_inf_P:.3f} rad/s ({100 * e_inf_P:.1f}%)")
+```
+
+Com $K_p = 100$, o erro em regime é de `{python} br(100 * e_inf_P)`%, muito acima do requisito de 1%. Aumentar $K_p$ reduz o erro, mas também o amortecimento. O termo integral resolve o regime sem depender de ganho alto, e o termo derivativo devolve o amortecimento perdido. Os ganhos usados daqui em diante, $K_p = 100$, $K_i = 200$ e $K_d = 10$, são os do projeto de @ctms.
+
+### Polos e margens
+
+```{python}
+#| label: ganhos
+ganhos = {"P": (100, 0, 0), "PI": (100, 200, 0), "PID": (100, 200, 10)}
+malhas = {nome: ct.feedback(pid(*g) * P, 1) for nome, g in ganhos.items()}
+L_pid = pid(*ganhos["PID"]) * P
+mg, mf, wcg, wcf = ct.margin(L_pid)
+print(f"Margem de fase do PID: {mf:.1f} graus em {wcf:.2f} rad/s")
+```
+
+::: {.panel-tabset}
+
+#### Polos de malha fechada
+
+```{python}
+#| label: fig-polos
+#| fig-cap: "Polos de malha fechada para os três controladores. O PID leva todos os polos para o eixo real, o que elimina a oscilação."
+#| echo: false
+fig, ax = plt.subplots(figsize=(7, 3.4))
+estilos = {"P": ("o", CINZA), "PI": ("s", LARANJA), "PID": ("D", AZUL)}
+for nome, T in malhas.items():
+    p = ct.poles(T)
+    m, c = estilos[nome]
+    ax.scatter(p.real, p.imag, marker=m, s=55, color=c, label=nome, zorder=3)
+ax.axhline(0, color="k", lw=0.6)
+ax.axvline(0, color="k", lw=0.6)
+ax.set_xlabel("Parte real [1/s]")
+ax.set_ylabel("Parte imaginária [rad/s]")
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False)
+fig.tight_layout()
+plt.show()
+```
+
+#### Resposta em frequência
+
+```{python}
+#| label: fig-bode
+#| fig-cap: "Diagrama de Bode da malha aberta L(s) = C(s)P(s) com o controlador PID. A linha tracejada marca a frequência de cruzamento de ganho."
+#| echo: false
+w = np.logspace(-1, 3, 600)
+Lw = np.array([L_pid(1j * wi) for wi in w])
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(7, 4.4), sharex=True)
+a1.semilogx(w, 20 * np.log10(np.abs(Lw)), color=AZUL, lw=2)
+a1.axhline(0, color=CINZA, lw=1)
+a1.set_ylabel("Módulo [dB]")
+a2.semilogx(w, np.degrees(np.unwrap(np.angle(Lw))), color=AZUL, lw=2)
+a2.axhline(-180, color=CINZA, lw=1)
+a2.set_ylabel("Fase [graus]")
+a2.set_xlabel("Frequência [rad/s]")
+for a in (a1, a2):
+    a.axvline(wcf, color=LARANJA, lw=1, ls="--")
+    a.grid(True, which="both", alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+:::
+
+O controlador proporcional e o PI deixam um par de polos complexos com parte imaginária próxima de 13 rad/s, a origem do sobressinal (@fig-polos). O PID põe os três polos sobre o eixo real e tem margem de fase de `{python} br(mf)` graus (@fig-bode), folga ampla para incertezas no modelo.
+
+## Simulação {#sec-simulacao}
+
+### Resposta ao degrau
+
+A biblioteca `control` [@fuller2021] fecha a malha e simula as três funções de transferência. A @tbl-metricas resume o desempenho e a @fig-comparacao mostra as respostas.
+
+```{python}
+#| label: tbl-metricas
+#| tbl-cap: "Desempenho em malha fechada, sem saturação, calculado sobre a resposta contínua ao degrau unitário."
+#| echo: false
+from IPython.display import Markdown
+
+t_c = np.linspace(0, 3, 3001)
+respostas = {nome: ct.step_response(T, T=t_c)[1] for nome, T in malhas.items()}
+linhas = ["| Controlador | Sobressinal | Acomodação (2%) | Subida (10% a 90%) | Erro em regime |",
+          "|:--|--:|--:|--:|--:|"]
+for nome, w_c in respostas.items():
+    so, ta, tsub, ef = metricas(t_c, w_c)
+    linhas.append(f"| {nome} | {br(so)}% | {br(ta, 2)} s | {br(tsub, 2)} s | {br(100 * abs(ef))}% |")
+Markdown("\n".join(linhas))
+```
+
+```{python}
+#| label: fig-comparacao
+#| fig-cap: "Resposta ao degrau de referência de 1 rad/s com os controladores P, PI e PID, sem limite de tensão. A faixa cinza marca ±2% da referência."
+#| echo: false
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.axhspan(0.98, 1.02, color=CINZA, alpha=0.15, lw=0)
+for nome, c in (("P", CINZA), ("PI", LARANJA), ("PID", AZUL)):
+    ax.plot(t_c, respostas[nome], lw=2, color=c, label=nome)
+ax.axhline(1, color="k", lw=0.8, ls=":")
+ax.set_xlabel("Tempo [s]")
+ax.set_ylabel("Velocidade ω [rad/s]")
+ax.set_xlim(0, 2)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.tight_layout()
+fig.savefig("cover.png", dpi=150)
+plt.show()
+```
+
+O PID cumpre todos os requisitos da @tbl-requisitos, exceto um que a simulação contínua não enxerga: a tensão. Para ver esse problema, é preciso simular o controlador como ele seria implementado em um microcontrolador.
+
+### Implementação discreta
+
+Um controlador real calcula $u$ em instantes discretos, com período de amostragem $T_s$. A simulação a seguir roda o PID a 1 kHz e integra o motor (@eq-eletrica e @eq-mecanica) com Runge-Kutta de quarta ordem entre amostras.
+
+::: {.panel-tabset}
+
+#### Laço de controle
+
+```{python}
+#| label: sim-discreta
+def f(x, V):
+    w, i = x
+    return np.array([(K * i - b * w) / J, (V - R * i - K * w) / L])
+
+def simula(Kp, Ki, Kd, Vmax=np.inf, anti_windup=True, derivada="medida",
+           Ts=1e-3, t_final=3.0, ref=1.0):
+    n = int(round(t_final / Ts))
+    x = np.zeros(2)                       # estado [ω, i]
+    integral, w_ant, e_ant = 0.0, 0.0, 0.0
+    t = np.arange(n + 1) * Ts
+    W, U = np.zeros(n + 1), np.zeros(n + 1)
+    for k in range(n):
+        w = x[0]
+        e = ref - w
+        if derivada == "medida":
+            D = -Kd * (w - w_ant) / Ts    # <1>
+        else:
+            D = Kd * (e - e_ant) / Ts
+        u_livre = Kp * e + integral + D
+        u = np.clip(u_livre, -Vmax, Vmax) # <2>
+        if not anti_windup or u == u_livre:
+            integral += Ki * e * Ts       # <3>
+        w_ant, e_ant = w, e
+        k1 = f(x, u); k2 = f(x + Ts / 2 * k1, u)
+        k3 = f(x + Ts / 2 * k2, u); k4 = f(x + Ts * k3, u)
+        x = x + Ts / 6 * (k1 + 2 * k2 + 2 * k3 + k4) # <4>
+        W[k + 1], U[k] = x[0], u
+    U[-1] = U[-2]
+    return t, W, U
+```
+1. Derivada da medida, e não do erro. As duas são iguais com referência constante, mas a derivada do erro produz um impulso quando a referência muda em degrau.
+2. Saturação: a fonte não entrega mais que `Vmax`.
+3. Anti-windup por integração condicional: o integrador só acumula enquanto o atuador não está saturado [@astrom2006, cap. 3].
+4. Um passo de Runge-Kutta de quarta ordem com a tensão mantida constante durante o período de amostragem, como faz um conversor digital-analógico com retentor de ordem zero.
+
+#### Casos simulados
+
+```{python}
+#| label: casos
+casos = {
+    "derivada do erro, sem limite":        dict(derivada="erro"),
+    "derivada da medida, sem limite":      dict(),
+    "12 V, sem anti-windup":               dict(Vmax=12, anti_windup=False, t_final=4.0),
+    "12 V, com anti-windup":               dict(Vmax=12, anti_windup=True, t_final=4.0),
+}
+sims = {nome: simula(100, 200, 10, **cfg) for nome, cfg in casos.items()}
+for nome, (t, W, U) in sims.items():
+    so, ta, _, ef = metricas(t, W)
+    print(f"{nome:32s}  sobressinal {so:5.1f}%  acomodação {ta:4.2f} s  pico de tensão {np.abs(U).max():8.1f} V")
+```
+
+:::
+
+```{python}
+#| echo: false
+pico_erro = np.abs(sims["derivada do erro, sem limite"][2]).max()
+pico_medida = np.abs(sims["derivada da medida, sem limite"][2]).max()
+so_med = metricas(*sims["derivada da medida, sem limite"][:2])[0]
+so_sem, ta_sem = metricas(*sims["12 V, sem anti-windup"][:2])[:2]
+so_com, ta_com = metricas(*sims["12 V, com anti-windup"][:2])[:2]
+```
+
+::: {.callout-warning}
+## O pico de tensão do PID ideal
+
+Com a derivada calculada sobre o erro, o degrau de referência produz no primeiro período de amostragem um termo $K_d \cdot 1 / T_s$, e o controlador pede `{python} br(pico_erro, 0)` V. Com a derivada sobre a medida, o pico cai para `{python} br(pico_medida, 0)` V, que é só o termo proporcional $K_p \cdot 1$, mas o sobressinal sobe para `{python} br(so_med)`%, porque a malha perde o zero que o termo derivativo colocava no caminho da referência. Nenhum dos dois cabe em uma fonte de 12 V.
+:::
+
+### Saturação e windup {#sec-saturacao}
+
+Com a fonte limitada a 12 V, o motor recebe tensão máxima durante a subida e o erro demora mais para cair. Enquanto isso, o integrador continua somando um erro que o atuador não consegue corrigir. Quando a velocidade finalmente chega à referência, o integrador tem um valor acumulado muito maior que o necessário, e a velocidade passa do ponto. Esse efeito se chama *windup* do integrador.
+
+```{python}
+#| label: fig-windup
+#| fig-cap: "Resposta com a tensão limitada a 12 V. Sem anti-windup, o integrador acumula erro durante a saturação e a velocidade passa da referência. Com integração condicional, a resposta não tem sobressinal."
+#| fig-subcap:
+#|   - "Velocidade"
+#|   - "Tensão de armadura"
+#| layout-ncol: 2
+#| column: page-right
+#| echo: false
+cores = {"12 V, sem anti-windup": LARANJA, "12 V, com anti-windup": AZUL}
+fig1, ax1 = plt.subplots(figsize=(5, 3.4))
+ax1.axhspan(0.98, 1.02, color=CINZA, alpha=0.15, lw=0)
+ax1.axhline(1, color="k", lw=0.8, ls=":")
+fig2, ax2 = plt.subplots(figsize=(5, 3.4))
+ax2.axhline(12, color=CINZA, lw=1, ls="--")
+for nome, c in cores.items():
+    t, W, U = sims[nome]
+    ax1.plot(t, W, color=c, lw=2, label=nome.split(", ")[1])
+    ax2.plot(t, U, color=c, lw=2, label=nome.split(", ")[1])
+ax1.set_ylabel("ω [rad/s]")
+ax2.set_ylabel("Tensão [V]")
+ax2.set_ylim(-4, 14)
+for a, fg in ((ax1, fig1), (ax2, fig2)):
+    a.set_xlabel("Tempo [s]")
+    a.grid(True, alpha=0.3)
+    a.legend(frameon=False, loc="lower right")
+    fg.tight_layout()
+plt.show()
+```
+
+Sem anti-windup, o sobressinal chega a `{python} br(so_sem)`% e a velocidade só se acomoda em `{python} br(ta_sem, 2)` s. Com integração condicional, o sobressinal é de `{python} br(so_com)`% e a acomodação ocorre em `{python} br(ta_com, 2)` s. Esse é o único dos casos simulados que cumpre todos os requisitos da @tbl-requisitos.
+
+::: {.callout-tip collapse="true"}
+## Outras formas de anti-windup
+
+A integração condicional é a mais simples. Outra opção comum é o *back-calculation*, que realimenta a diferença entre $u$ saturado e $u$ livre no integrador com um ganho $K_{aw}$, descarregando o integrador de forma contínua em vez de congelá-lo [@astrom2006, cap. 3]. Em controladores na forma de velocidade (incremental), a saturação limita o próprio incremento e o problema praticamente desaparece.
+:::
+
+### Simulador interativo
+
+O simulador abaixo roda o mesmo laço discreto da @sec-simulacao no navegador. Experimente zerar $K_d$, desligar o anti-windup com a fonte de 12 V ou trocar a derivada da medida pela derivada do erro.
+
+::: {.figura-interativa .column-page-right}
+
+```{ojs}
+//| echo: false
+viewof Kp = Inputs.range([0, 300], {value: 100, step: 1, label: "Ganho proporcional Kp"})
+viewof Ki = Inputs.range([0, 600], {value: 200, step: 5, label: "Ganho integral Ki"})
+viewof Kd = Inputs.range([0, 30], {value: 10, step: 0.5, label: "Ganho derivativo Kd"})
+viewof Vmax = Inputs.range([4, 48], {value: 12, step: 1, label: "Limite da fonte [V]"})
+viewof opcoes = Inputs.checkbox(["Limitar tensão", "Anti-windup"], {value: ["Limitar tensão", "Anti-windup"], label: "Opções"})
+viewof derivada = Inputs.radio(["medida", "erro"], {value: "medida", label: "Derivada sobre"})
+
+sim = {
+  const J = 0.01, b = 0.1, K = 0.01, R = 1.0, L = 0.5;
+  const Ts = 1e-3, n = 3000, ref = 1.0;
+  const limita = opcoes.includes("Limitar tensão"), aw = opcoes.includes("Anti-windup");
+  const f = (w, i, V) => [(K * i - b * w) / J, (V - R * i - K * w) / L];
+  let w = 0, i = 0, integral = 0, wAnt = 0, eAnt = 0;
+  const pontos = [];
+  for (let k = 0; k <= n; k++) {
+    const e = ref - w;
+    const D = derivada === "medida" ? -Kd * (w - wAnt) / Ts : Kd * (e - eAnt) / Ts;
+    const livre = Kp * e + integral + D;
+    const u = limita ? Math.max(-Vmax, Math.min(Vmax, livre)) : livre;
+    if (!aw || u === livre) integral += Ki * e * Ts;
+    wAnt = w; eAnt = e;
+    pontos.push({t: k * Ts, w, u});
+    const k1 = f(w, i, u);
+    const k2 = f(w + Ts / 2 * k1[0], i + Ts / 2 * k1[1], u);
+    const k3 = f(w + Ts / 2 * k2[0], i + Ts / 2 * k2[1], u);
+    const k4 = f(w + Ts * k3[0], i + Ts * k3[1], u);
+    w += Ts / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    i += Ts / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+  }
+  return pontos;
+}
+
+indicadores = {
+  const ws = sim.map(p => p.w);
+  const so = Math.max(0, (Math.max(...ws) - 1) * 100);
+  let ult = -1;
+  sim.forEach((p, k) => { if (Math.abs(p.w - 1) > 0.02) ult = k; });
+  const ta = ult < 0 ? 0 : (ult + 1 < sim.length ? sim[ult + 1].t : NaN);
+  const pico = Math.max(...sim.map(p => Math.abs(p.u)));
+  return {so, ta, pico, ok: so < 5 && ta < 2 && pico <= 12.0001};
+}
+
+fmt = (x, c = 1) => Number.isFinite(x) ? x.toFixed(c).replace(".", ",") : "mais de 3"
+
+html`<div class="resultado">Sobressinal <b>${fmt(indicadores.so)}%</b>. Acomodação em <b>${fmt(indicadores.ta, 2)} s</b>. Pico de tensão <b>${fmt(indicadores.pico, 0)} V</b>. ${indicadores.ok ? "Cumpre os requisitos." : "Não cumpre todos os requisitos."}</div>`
+```
+
+```{ojs}
+//| echo: false
+//| label: fig-interativa
+//| fig-cap: "Simulação do laço discreto calculada no navegador. Em cima, a velocidade com a faixa de ±2% da referência; embaixo, a tensão de armadura, com o limite da fonte tracejado quando ativo."
+estilo = ({fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif", fontSize: "13px", background: "transparent"})
+
+html`${Plot.plot({
+  width: 920, height: 300, marginLeft: 50, style: estilo,
+  x: {label: null, domain: [0, 3]},
+  y: {label: "Velocidade ω [rad/s]", domain: [0, Math.max(1.4, d3.max(sim, p => p.w) * 1.05)]},
+  grid: true,
+  marks: [
+    Plot.rect([{}], {x1: 0, x2: 3, y1: 0.98, y2: 1.02, fill: "#888", fillOpacity: 0.15}),
+    Plot.ruleY([1], {stroke: "currentColor", strokeDasharray: "2,3"}),
+    Plot.line(sim, {x: "t", y: "w", stroke: "#3a87c0", strokeWidth: 2.5})
+  ]
+})}${Plot.plot({
+  width: 920, height: 220, marginLeft: 50, style: estilo,
+  x: {label: "Tempo [s]", domain: [0, 3]},
+  y: {label: "Tensão [V]", domain: [Math.min(-2, d3.min(sim, p => p.u)), Math.min(Math.max(14, Vmax * 1.15), d3.max(sim, p => p.u) * 1.05 + 2)], clamp: true},
+  grid: true,
+  marks: [
+    opcoes.includes("Limitar tensão") ? Plot.ruleY([Vmax, -Vmax], {stroke: "#888", strokeDasharray: "4,3"}) : null,
+    Plot.line(sim, {x: "t", y: "u", stroke: "#e8933a", strokeWidth: 2, clip: true})
+  ]
+})}`
+```
+
+:::
+
+## Validação {#sec-validacao}
+
+Sem dados de bancada, a validação possível aqui é interna: conferir que a simulação discreta, escrita à mão, reproduz a resposta da função de transferência contínua calculada pela biblioteca `control`. As duas implementações são independentes; se concordam, o laço da @sec-simulacao não tem erros de sinal ou de unidade.
+
+```{python}
+#| label: fig-validacao
+#| fig-cap: "Diferença entre a simulação discreta (derivada do erro, sem limite de tensão, 1 kHz) e a resposta contínua do PID calculada pela biblioteca control."
+#| fig-align: center
+t_d, W_d, _ = sims["derivada do erro, sem limite"]
+W_c = ct.step_response(malhas["PID"], T=t_d)[1]
+dif = W_d - W_c
+dif_max = np.abs(dif).max()
+print(f"Maior diferença: {dif_max:.2e} rad/s")
+
+fig, ax = plt.subplots(figsize=(7, 2.6))
+ax.plot(t_d, 1e3 * dif, color=VERDE, lw=1.5)
+ax.axhline(0, color=CINZA, lw=0.8)
+ax.set_xlabel("Tempo [s]")
+ax.set_ylabel("Diferença [mrad/s]")
+ax.set_xlim(0, 3)
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+A maior diferença é de `{python} br(1e3 * dif_max, 1)` mrad/s, ou `{python} br(100 * dif_max, 2)`% da referência, concentrada no início da resposta, onde a derivada discreta aproxima mal o impulso do termo derivativo contínuo. Reduzir $T_s$ reduz essa diferença na mesma proporção, o comportamento esperado de uma discretização de primeira ordem.
+
+::: {.callout-important}
+## O que esta validação não cobre
+
+Ela confirma que o código implementa o modelo, não que o modelo descreve um motor real. Para isso seria preciso medir a velocidade de um motor com encoder, aplicar degraus de tensão e ajustar $J$, $b$, $K$, $R$ e $L$ aos dados, como no ajuste da constante de tempo de um sistema de primeira ordem.
+:::
+
+## Limitações {#sec-limitacoes}
+
+1. **Parâmetros de referência.** Os valores da @tbl-parametros vêm de um tutorial e não de um motor medido. Motores pequenos reais costumam ter indutância bem menor, o que afasta o polo elétrico e simplifica a planta para primeira ordem.
+2. **Atrito apenas viscoso.** O modelo ignora o atrito de Coulomb e a zona morta do acionamento, que criam um erro em baixa velocidade que o integrador só corrige devagar.
+3. **Sensor ideal.** A medida de velocidade não tem ruído nem quantização. Com um encoder real, o termo derivativo amplifica o ruído, e a prática é filtrá-lo com um polo em $N/K_d$, com $N$ entre 5 e 20 [@astrom2021, cap. 11].
+4. **Carga constante.** Não há perturbação de torque. O integrador também rejeita perturbações constantes de carga, mas o transitório dessa rejeição não foi avaliado.
+5. **Atraso de cálculo.** A simulação aplica $u$ no mesmo instante em que mede $\omega$. Um microcontrolador introduz um atraso de até um período, irrelevante a 1 kHz para esta planta, mas não para malhas mais rápidas.
+
+## Referências {.unnumbered}
+
+::: {#refs}
+:::
+
+## Ambiente de execução {.appendix .unnumbered}
+
+Os resultados deste post foram gerados com as versões abaixo.
+
+```{python}
+#| label: versoes
+import sys, scipy, matplotlib
+print(f"Python {sys.version.split()[0]}, numpy {np.__version__}, scipy {scipy.__version__}, "
+      f"matplotlib {matplotlib.__version__}, control {ct.__version__}")
+```
