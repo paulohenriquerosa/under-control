@@ -23,6 +23,13 @@ $navbar-bg: $body-bg !default;
 $navbar-fg: #666666 !default;
 $navbar-hl: #171717 !default;
 
+// Diagramas Mermaid: o Quarto converte estas variáveis em --mermaid-*.
+$mermaid-edge-color: #666666 !default;
+$mermaid-node-bg-color: #fafafa !default;
+$mermaid-node-fg-color: #171717 !default;
+$mermaid-label-bg-color: #ffffff !default;
+$mermaid-label-fg-color: #171717 !default;
+
 /*-- scss:rules --*/
 
 :root {
@@ -526,4 +533,18 @@ main.content .panel-tabset .nav-link.active {
   color: var(--bs-body-color) !important;
   padding: 0.15rem 0.65rem;
   opacity: 1;
+}
+
+// Diagramas Mermaid: o fundo dos rótulos das setas vem do tema padrão do
+// Mermaid (cinza-claro fixo) e ignora as variáveis acima.
+main.content svg .labelBkg,
+main.content svg .edgeLabel,
+main.content svg .edgeLabel p,
+main.content svg .edgeLabel span {
+  background-color: var(--bs-body-bg) !important;
+  color: var(--bs-body-color) !important;
+}
+
+main.content svg .edgeLabel rect {
+  fill: var(--bs-body-bg) !important;
 }
