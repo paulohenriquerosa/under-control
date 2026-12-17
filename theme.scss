@@ -51,6 +51,16 @@ $navbar-hl: #171717 !default;
   margin-right: 10px;
 }
 
+// O nome do site não muda de cor ao passar o mouse.
+.navbar .navbar-brand,
+.navbar .navbar-brand:hover,
+.navbar .navbar-brand:focus,
+.navbar .navbar-brand .navbar-title,
+.navbar .navbar-brand:hover .navbar-title,
+.navbar .navbar-brand:focus .navbar-title {
+  color: $navbar-hl !important;
+}
+
 .navbar-title {
   font-size: 1rem;
   font-weight: 600;

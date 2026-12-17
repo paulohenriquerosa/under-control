@@ -3,7 +3,6 @@ author:
   - name:
       given: "Paulo Henrique"
       family: "Rosa"
-    affiliation: "Universidade de Brasília (UnB)"
 freeze: auto
 title-block-banner: false
 number-sections: true
