@@ -1,8 +1,12 @@
 ---
-title: "Página não encontrada"
+title: "Página não encontrada / Page not found"
 toc: false
 ---
 
-O endereço acessado não existe ou foi movido.
+Não se preocupe, tudo está sob controle. O endereço acessado não existe ou foi movido.
 
 Volte para a [lista de posts](index.qmd) ou use a busca no topo da página.
+
+::: {lang="en"}
+*Don't worry, everything is under control. The page you are looking for does not exist or has moved. Go back to the [list of posts](en/index.qmd).*
+:::
