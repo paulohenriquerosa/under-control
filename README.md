@@ -123,7 +123,7 @@ Os posts são escritos em português. A tradução é opcional e fica na mesma p
 
    O item EN/PT do menu usa esse link para ir direto à tradução.
 4. Mantenha os mesmos rótulos (`#fig-...`, `#sec-...`) nas duas versões. Números usam ponto decimal no inglês: não use a função `br()` lá.
-5. Não salve `cover.png` no código do `en.qmd`, senão ele sobrescreve a capa do post em português.
+5. Para a capa, salve a figura em inglês como `cover-en.png` (com `image: "cover-en.png"` no front matter). Não use `cover.png`, senão ele sobrescreve a capa do post em português.
 
 O feed da versão em inglês fica em `en/index.xml`.
 

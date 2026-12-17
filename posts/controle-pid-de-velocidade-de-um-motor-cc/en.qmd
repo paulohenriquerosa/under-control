@@ -3,7 +3,7 @@ title: "PID speed control of a DC motor"
 description: "From the electrical and mechanical model of the motor to a PID controller with saturation and anti-windup, with frequency analysis, discrete-time simulation and an interactive simulator in the browser."
 date: "2026-12-17"
 categories: [control-systems, ogata, pid]
-image: "cover.png"
+image: "cover-en.png"
 bibliography: references.bib
 lightbox: auto
 code-annotations: below
@@ -297,6 +297,7 @@ ax.set_xlim(0, 2)
 ax.grid(True, alpha=0.3)
 ax.legend(frameon=False, loc="lower right")
 fig.tight_layout()
+fig.savefig("cover-en.png", dpi=150)
 plt.show()
 ```
 
