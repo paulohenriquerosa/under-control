@@ -2,6 +2,7 @@
   {
     "listing": "/index.html",
     "items": [
+      "/posts/controle-pid-de-velocidade-de-um-motor-cc/index.html",
       "/posts/o-impacto-do-balanceamento-de-dados-na-classificao-de-solo-e-rvore-usando-deep-learning/index.html",
       "/posts/convolucao-2d/index.html",
       "/posts/integracao-rk4/index.html"

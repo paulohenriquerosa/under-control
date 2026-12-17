@@ -2,26 +2,30 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://paulohenriquerosa.github.io/under-control/projetos.html</loc>
-    <lastmod>2026-12-17T11:08:19.009Z</lastmod>
+    <lastmod>2026-12-17T11:15:59.564Z</lastmod>
   </url>
   <url>
     <loc>https://paulohenriquerosa.github.io/under-control/posts/integracao-rk4/index.html</loc>
-    <lastmod>2026-12-17T11:08:19.007Z</lastmod>
+    <lastmod>2026-12-17T11:15:59.562Z</lastmod>
   </url>
   <url>
-    <loc>https://paulohenriquerosa.github.io/under-control/index.html</loc>
-    <lastmod>2026-12-17T11:08:19.003Z</lastmod>
+    <loc>https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index.html</loc>
+    <lastmod>2026-12-17T11:15:59.558Z</lastmod>
   </url>
   <url>
     <loc>https://paulohenriquerosa.github.io/under-control/about.html</loc>
-    <lastmod>2026-12-17T11:08:19.003Z</lastmod>
+    <lastmod>2026-12-17T11:15:59.557Z</lastmod>
+  </url>
+  <url>
+    <loc>https://paulohenriquerosa.github.io/under-control/index.html</loc>
+    <lastmod>2026-12-17T11:15:59.557Z</lastmod>
   </url>
   <url>
     <loc>https://paulohenriquerosa.github.io/under-control/posts/convolucao-2d/index.html</loc>
-    <lastmod>2026-12-17T11:08:19.006Z</lastmod>
+    <lastmod>2026-12-17T11:15:59.560Z</lastmod>
   </url>
   <url>
     <loc>https://paulohenriquerosa.github.io/under-control/posts/o-impacto-do-balanceamento-de-dados-na-classificao-de-solo-e-rvore-usando-deep-learning/index.html</loc>
-    <lastmod>2026-12-17T11:08:19.009Z</lastmod>
+    <lastmod>2026-12-17T11:15:59.564Z</lastmod>
   </url>
 </urlset>

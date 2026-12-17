@@ -94,7 +94,7 @@ ul.task-list li input[type="checkbox"] {
     const options = {
       valueNames: ['listing-date','listing-title','listing-author','listing-description','listing-image','listing-categories',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-date-modified-sort'] },{ data: ['listing-file-modified-sort'] },{ data: ['listing-reading-time-sort'] },{ data: ['listing-word-count-sort'] }],
       
-      searchColumns: ["listing-project","listing-lang","listing-execute","listing-csl","listing-website","listing-format","listing-engines","listing-language","listing-draft-mode","listing-author","listing-freeze","listing-title-block-banner","listing-number-sections","listing-citation","listing-google-scholar","listing-appendix-cite-as","listing-title","listing-description","listing-date","listing-categories","listing-image","listing-path","listing-outputHref","listing-date-modified","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-resources"],
+      searchColumns: ["listing-project","listing-lang","listing-execute","listing-csl","listing-website","listing-format","listing-engines","listing-language","listing-draft-mode","listing-author","listing-freeze","listing-title-block-banner","listing-number-sections","listing-citation","listing-google-scholar","listing-appendix-cite-as","listing-title","listing-description","listing-date","listing-categories","listing-image","listing-bibliography","listing-lightbox","listing-code-annotations","listing-path","listing-outputHref","listing-date-modified","listing-filename","listing-file-modified","listing-reading-time","listing-word-count","listing-resources"],
     };
 
     window['quarto-listings'] = window['quarto-listings'] || {};
@@ -140,14 +140,14 @@ window.Quarto = {
 
 <link rel="alternate" type="application/rss+xml" title="Under Control" href="index.xml" data-external="1"><meta property="og:title" content="Under Control">
 <meta property="og:description" content="Engenharia mecatrônica, do caderno ao código.">
-<meta property="og:image" content="https://paulohenriquerosa.github.io/under-control/posts/o-impacto-do-balanceamento-de-dados-na-classificao-de-solo-e-rvore-usando-deep-learning/cover.png">
+<meta property="og:image" content="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/cover.png">
 <meta property="og:site_name" content="Under Control">
 <meta property="og:image:alt" content="">
-<meta property="og:image:height" content="920">
-<meta property="og:image:width" content="1688">
+<meta property="og:image:height" content="540">
+<meta property="og:image:width" content="1050">
 <meta name="twitter:title" content="Under Control">
 <meta name="twitter:description" content="Engenharia mecatrônica, do caderno ao código.">
-<meta name="twitter:image" content="https://paulohenriquerosa.github.io/under-control/posts/o-impacto-do-balanceamento-de-dados-na-classificao-de-solo-e-rvore-usando-deep-learning/cover.png">
+<meta name="twitter:image" content="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/cover.png">
 <meta name="twitter:image:alt" content="">
 <meta name="twitter:card" content="summary_large_image">
 </head>
@@ -401,7 +401,26 @@ window.Quarto = {
 
 <div class="list distill-list">
 
-<div class="post-preview" data-index="0" data-categories="YXByZW5kaXphZG8tZGUtbWFxdWluYSUyQ2RlZXAtbGVhcm5pbmclMkNiYWxhbmNlYW1lbnRvLWRlLWRhZG9z" data-listing-date-sort="1783641600000" data-listing-file-modified-sort="1797505699009" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="629">
+<div class="post-preview" data-index="0" data-categories="c2lzdGVtYXMtZGUtY29udHJvbGUlMkNvZ2F0YSUyQ3BpZA==" data-listing-date-sort="1797465600000" data-listing-file-modified-sort="1797506159558" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="22" data-listing-word-count-sort="4265">
+  <div class="metadata">
+    <div class="publishedDate">17 dez 2026</div>
+    
+    <div class="tags"><span class="tag">sistemas de controle</span></div>
+    
+  </div>
+  <a href="./posts/controle-pid-de-velocidade-de-um-motor-cc/index.html" class="post-link">
+    <div class="description">
+      <h2 class="title anchored">Controle PID de velocidade de um motor CC</h2>
+      <p class="authors">Paulo Henrique Rosa</p>
+      <p class="abstract">Do modelo elétrico e mecânico do motor ao controlador PID com saturação e anti-windup, com análise em frequência, simulação discreta e um simulador interativo no navegador.</p>
+    </div>
+    
+    <div class="thumbnail"><img src="./posts/controle-pid-de-velocidade-de-um-motor-cc/cover.png" alt="" loading="lazy"></div>
+    
+  </a>
+</div>
+
+<div class="post-preview" data-index="1" data-categories="YXByZW5kaXphZG8tZGUtbWFxdWluYSUyQ2RlZXAtbGVhcm5pbmclMkNiYWxhbmNlYW1lbnRvLWRlLWRhZG9z" data-listing-date-sort="1783641600000" data-listing-file-modified-sort="1797506159564" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="629">
   <div class="metadata">
     <div class="publishedDate">10 jul 2026</div>
     
@@ -420,7 +439,7 @@ window.Quarto = {
   </a>
 </div>
 
-<div class="post-preview" data-index="1" data-categories="c2luYWlzLWUtc2lzdGVtYXMlMkNsYXRoaSUyQ2NvbnZvbHVjYW8=" data-listing-date-sort="1782259200000" data-listing-file-modified-sort="1797505699006" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="898">
+<div class="post-preview" data-index="2" data-categories="c2luYWlzLWUtc2lzdGVtYXMlMkNsYXRoaSUyQ2NvbnZvbHVjYW8=" data-listing-date-sort="1782259200000" data-listing-file-modified-sort="1797506159560" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="5" data-listing-word-count-sort="898">
   <div class="metadata">
     <div class="publishedDate">24 jun 2026</div>
     
@@ -439,7 +458,7 @@ window.Quarto = {
   </a>
 </div>
 
-<div class="post-preview" data-index="2" data-categories="bWV0b2Rvcy1udW1lcmljb3MlMkNydW5nZS1rdXR0YSUyQ2VzcGFjby1kZS1lc3RhZG9z" data-listing-date-sort="1782259200000" data-listing-file-modified-sort="1797505699007" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="759">
+<div class="post-preview" data-index="3" data-categories="bWV0b2Rvcy1udW1lcmljb3MlMkNydW5nZS1rdXR0YSUyQ2VzcGFjby1kZS1lc3RhZG9z" data-listing-date-sort="1782259200000" data-listing-file-modified-sort="1797506159562" data-listing-date-modified-sort="NaN" data-listing-reading-time-sort="4" data-listing-word-count-sort="759">
   <div class="metadata">
     <div class="publishedDate">24 jun 2026</div>
     

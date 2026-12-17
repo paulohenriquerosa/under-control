@@ -10,7 +10,3167 @@
 <atom:link href="https://paulohenriquerosa.github.io/under-control/index.xml" rel="self" type="application/rss+xml"/>
 <description>Engenharia mecatrônica, do caderno ao código.</description>
 <generator>quarto-1.11.9</generator>
-<lastBuildDate>Fri, 10 Jul 2026 00:00:00 GMT</lastBuildDate>
+<lastBuildDate>Thu, 17 Dec 2026 00:00:00 GMT</lastBuildDate>
+<item>
+  <title>Controle PID de velocidade de um motor CC</title>
+  <dc:creator>Paulo Henrique Rosa</dc:creator>
+  <link>https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/</link>
+  <description><![CDATA[ 
+
+
+
+
+
+<section id="sec-pergunta" class="level2 page-columns page-full" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-pergunta"><span class="header-section-number">1</span> Pergunta</h2>
+<p>Um motor de corrente contínua alimentado por uma fonte de 12 V deve girar a uma velocidade de referência e mantê-la. Que controlador faz o eixo chegar à velocidade certa, rápido e sem passar muito do ponto, sem pedir à fonte uma tensão que ela não tem?</p>
+<p>A pergunta parece resolvida por qualquer livro de controle, e em parte é: o controlador PID clássico resolve o problema linear em poucas linhas. O interesse está no que o livro costuma deixar para depois: a tensão de pico que o controlador pede, o que acontece quando a fonte satura e como o termo integral se comporta nesse momento.</p>
+<p>Os requisitos de projeto, adaptados de <span class="citation" data-cites="ctms">Messner; Tilbury ([<em>s. d.</em>])</span>, estão na Tabela&nbsp;1.</p>
+<div id="tbl-requisitos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-requisitos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela&nbsp;1: Requisitos de desempenho para uma referência em degrau de 1 rad/s. O limite de tensão é acrescentado aqui; o tutorial original não o impõe.
+</figcaption>
+<div aria-describedby="tbl-requisitos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Requisito</th>
+<th style="text-align: left;">Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Tempo de acomodação (critério de 2%)</td>
+<td style="text-align: left;">menor que 2 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Sobressinal</td>
+<td style="text-align: left;">menor que 5%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Erro em regime para degrau de referência</td>
+<td style="text-align: left;">menor que 1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Tensão de armadura</td>
+<td style="text-align: left;">entre -12 V e 12 V</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+
+<div class="no-row-height column-margin column-container"><div class="">
+<p>A referência de 1 rad/s (cerca de 9,5 rpm) é pequena de propósito: o sistema é linear, então qualquer outra amplitude escala a resposta. O que não escala é a saturação, assunto da Seção&nbsp;4.3.</p>
+</div></div></section>
+<section id="sec-modelo" class="level2 page-columns page-full" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-modelo"><span class="header-section-number">2</span> Modelo</h2>
+<section id="equações-do-motor" class="level3 page-columns page-full" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="equações-do-motor"><span class="header-section-number">2.1</span> Equações do motor</h3>
+<p>O motor é modelado por um circuito de armadura com resistência <img src="https://latex.codecogs.com/png.latex?R"> e indutância <img src="https://latex.codecogs.com/png.latex?L">, acoplado a um rotor com momento de inércia <img src="https://latex.codecogs.com/png.latex?J"> e atrito viscoso <img src="https://latex.codecogs.com/png.latex?b"> <span class="citation" data-cites="ogata2010 franklin2019">(Franklin; Powell; Emami-Naeini, 2019, cap. 2; Ogata, 2010, cap. 3)</span>. A tensão aplicada <img src="https://latex.codecogs.com/png.latex?V"> é a entrada e a velocidade angular <img src="https://latex.codecogs.com/png.latex?%5Comega"> é a saída. O acoplamento eletromecânico tem duas faces: o torque é proporcional à corrente, <img src="https://latex.codecogs.com/png.latex?%5Ctau%20=%20K_t%5C,%20i">, e a força contraeletromotriz é proporcional à velocidade, <img src="https://latex.codecogs.com/png.latex?e%20=%20K_e%5C,%20%5Comega">.<sup>1</sup></p>
+<div class="no-row-height column-margin column-container"><div id="fn1"><p><sup>1</sup>&nbsp;Em unidades do SI, <img src="https://latex.codecogs.com/png.latex?K_t"> em N·m/A e <img src="https://latex.codecogs.com/png.latex?K_e"> em V·s/rad têm o mesmo valor numérico, consequência da conservação de energia no acoplamento. Por isso o modelo usa uma única constante <img src="https://latex.codecogs.com/png.latex?K">.</p></div></div><p>A lei das malhas no circuito de armadura e a segunda lei de Newton para rotação dão:</p>
+<p><span id="eq-eletrica"><img src="https://latex.codecogs.com/png.latex?%0AL%20%5Cfrac%7Bdi%7D%7Bdt%7D%20+%20R%5C,%20i%20=%20V%20-%20K%20%5Comega%0A%5Ctag%7B1%7D"></span></p>
+<p><span id="eq-mecanica"><img src="https://latex.codecogs.com/png.latex?%0AJ%20%5Cfrac%7Bd%5Comega%7D%7Bdt%7D%20+%20b%5C,%20%5Comega%20=%20K%20i%0A%5Ctag%7B2%7D"></span></p>
+<p>Aplicando a transformada de Laplace com condições iniciais nulas e eliminando a corrente entre a Eq.&nbsp;1 e a Eq.&nbsp;2, chega-se à função de transferência da planta:</p>
+<p><span id="eq-planta"><img src="https://latex.codecogs.com/png.latex?%0AP(s)%20=%20%5Cfrac%7B%5COmega(s)%7D%7BV(s)%7D%20=%20%5Cfrac%7BK%7D%7B(J%20s%20+%20b)(L%20s%20+%20R)%20+%20K%5E2%7D%0A%5Ctag%7B3%7D"></span></p>
+<p>Os valores numéricos, da Tabela&nbsp;2, são os do motor de referência de <span class="citation" data-cites="ctms">Messner; Tilbury ([<em>s. d.</em>])</span>. Não foram medidos em um motor real; a Seção&nbsp;6 discute o que isso implica.</p>
+<div id="tbl-parametros" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-parametros-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela&nbsp;2: Parâmetros do motor.
+</figcaption>
+<div aria-describedby="tbl-parametros-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<colgroup>
+<col style="width: 13%">
+<col style="width: 53%">
+<col style="width: 10%">
+<col style="width: 21%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Símbolo</th>
+<th style="text-align: left;">Descrição</th>
+<th style="text-align: right;">Valor</th>
+<th style="text-align: left;">Unidade</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?J"></td>
+<td style="text-align: left;">Momento de inércia do rotor</td>
+<td style="text-align: right;">0,01</td>
+<td style="text-align: left;">kg·m²</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?b"></td>
+<td style="text-align: left;">Coeficiente de atrito viscoso</td>
+<td style="text-align: right;">0,1</td>
+<td style="text-align: left;">N·m·s</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?K"></td>
+<td style="text-align: left;">Constante de torque e de força contraeletromotriz</td>
+<td style="text-align: right;">0,01</td>
+<td style="text-align: left;">N·m/A</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?R"></td>
+<td style="text-align: left;">Resistência de armadura</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">Ω</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><img src="https://latex.codecogs.com/png.latex?L"></td>
+<td style="text-align: left;">Indutância de armadura</td>
+<td style="text-align: right;">0,5</td>
+<td style="text-align: left;">H</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="setup" class="cell" data-execution_count="1">
+<details class="code-fold">
+<summary>Parâmetros e funções auxiliares</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> warnings</span>
+<span id="cb1-2"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> numpy <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> np</span>
+<span id="cb1-3"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> matplotlib.pyplot <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> plt</span>
+<span id="cb1-4"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> control <span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">as</span> ct</span>
+<span id="cb1-5"></span>
+<span id="cb1-6"><span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># Avisos espúrios de ponto flutuante do BLAS do macOS no produto matricial da control.</span></span>
+<span id="cb1-7">warnings.filterwarnings(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"ignore"</span>, category<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="pp" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">RuntimeWarning</span>, module<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"control"</span>)</span>
+<span id="cb1-8"></span>
+<span id="cb1-9">plt.rcParams.update({<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"axes.spines.top"</span>: <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"axes.spines.right"</span>: <span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>,</span>
+<span id="cb1-10">                     <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"font.size"</span>: <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>})</span>
+<span id="cb1-11">AZUL, LARANJA, VERDE, CINZA <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#3a87c0"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#e8933a"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#3a9a5b"</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#888888"</span></span>
+<span id="cb1-12"></span>
+<span id="cb1-13">J, b, K, R, L <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.01</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.01</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span></span>
+<span id="cb1-14">s <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ct.tf(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"s"</span>)</span>
+<span id="cb1-15">P <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> ((J <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> s <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> b) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (L <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> s <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> R) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> K<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)</span>
+<span id="cb1-16"></span>
+<span id="cb1-17"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> pid(Kp, Ki, Kd):</span>
+<span id="cb1-18">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> Kp <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ki <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> s <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Kd <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> s</span>
+<span id="cb1-19"></span>
+<span id="cb1-20"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> br(x, casas<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>):</span>
+<span id="cb1-21">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">"""Formata um número com vírgula decimal."""</span></span>
+<span id="cb1-22">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> <span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>x<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.</span>{casas}f<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>.replace(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"."</span>, <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">","</span>)</span>
+<span id="cb1-23"></span>
+<span id="cb1-24"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> metricas(t, w, ref<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span>, faixa<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.02</span>):</span>
+<span id="cb1-25">    <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">"""Sobressinal [%], tempo de acomodação [s], tempo de subida 10-90% [s] e erro final."""</span></span>
+<span id="cb1-26">    sobressinal <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">max</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0</span>, (w.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">max</span>() <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> ref) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> ref <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>)</span>
+<span id="cb1-27">    fora <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.flatnonzero(np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">abs</span>(w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> ref) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;</span> faixa <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> ref)</span>
+<span id="cb1-28">    t_acom <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> t[<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">min</span>(fora[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>, <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">len</span>(t) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)] <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> fora.size <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">else</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0</span></span>
+<span id="cb1-29">    t_sub <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> t[np.argmax(w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.9</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> ref)] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> t[np.argmax(w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> ref)]</span>
+<span id="cb1-30">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> sobressinal, t_acom, t_sub, ref <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> w[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span></code></pre></div></div>
+</details>
+</div>
+<p>O ganho estático e os polos de malha aberta saem diretamente da Eq.&nbsp;3:</p>
+<div id="malha-aberta" class="cell" data-execution_count="2">
+<details open="" class="code-fold">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1">polos_P <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.sort(ct.poles(P).real)</span>
+<span id="cb2-2">ganho_dc <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ct.dcgain(P)</span>
+<span id="cb2-3"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Polos da planta [1/s]:"</span>, np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(polos_P, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>))</span>
+<span id="cb2-4"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Ganho estático: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>ganho_dc<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.4f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> (rad/s)/V"</span>)</span></code></pre></div></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Polos da planta [1/s]: [-9.997 -2.003]
+Ganho estático: 0.0999 (rad/s)/V</code></pre>
+</div>
+</div>
+<div id="cell-fig-malha-aberta" class="cell page-columns page-full" data-execution_count="3">
+
+<div class="no-row-height column-margin column-container"><div class="cell-output cell-output-display">
+<div id="fig-malha-aberta" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-malha-aberta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-malha-aberta-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figura&nbsp;1: Resposta da planta a um degrau de 1 V, sem controle. A velocidade se acomoda em cerca de 0,1 rad/s."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-malha-aberta-output-1.png" width="297" height="221" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-malha-aberta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;1: Resposta da planta a um degrau de 1 V, sem controle. A velocidade se acomoda em cerca de 0,1 rad/s.
+</figcaption>
+</figure>
+</div>
+</div></div></div>
+<p>A planta tem dois polos reais, em -10,00 e -2,00 s⁻¹. Eles ficam perto de <img src="https://latex.codecogs.com/png.latex?b/J%20=%2010"> s⁻¹ e <img src="https://latex.codecogs.com/png.latex?R/L%20=%202"> s⁻¹: neste motor, com indutância alta, a dinâmica elétrica é a mais lenta. O ganho estático é de apenas 0,100 (rad/s)/V, então em malha aberta seriam necessários cerca de 10 V para chegar a 1 rad/s, e qualquer variação de carga mudaria a velocidade final (Figura&nbsp;1).</p>
+</section>
+<section id="malha-de-controle" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="malha-de-controle"><span class="header-section-number">2.2</span> Malha de controle</h3>
+<p>A estratégia é a realimentação unitária da Figura&nbsp;2: um sensor mede a velocidade, o erro <img src="https://latex.codecogs.com/png.latex?e%20=%20r%20-%20%5Comega"> alimenta o controlador e a saída do controlador passa por uma saturação, que representa o limite da fonte, antes de chegar ao motor.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-diagrama" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-diagrama-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+
+<pre class="mermaid mermaid-js" data-label="fig-diagrama">flowchart LR
+    r(["r"]) --&gt; soma(("Σ"))
+    soma -- "e" --&gt; C["Controlador PID"]
+    C -- "u" --&gt; S["Saturação ±12 V"]
+    S -- "V" --&gt; M["Motor P(s)"]
+    M --&gt; w(["ω"])
+    M -- "sensor" --&gt; soma
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-diagrama-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;2: Malha de controle de velocidade com realimentação unitária. O bloco de saturação limita a tensão de armadura a ±12 V.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="def-pid" class="theorem definition">
+<p><span class="theorem-title"><strong>Definição 1 (Controlador PID)</strong></span> Um controlador proporcional, integral e derivativo calcula o sinal de controle a partir do erro <img src="https://latex.codecogs.com/png.latex?e(t)"> como</p>
+<p><span id="eq-pid"><img src="https://latex.codecogs.com/png.latex?%0Au(t)%20=%20K_p%5C,%20e(t)%20+%20K_i%20%5Cint_0%5Et%20e(%5Ctheta)%5C,%20d%5Ctheta%20+%20K_d%20%5Cfrac%7Bde(t)%7D%7Bdt%7D,%0A%5Cqquad%0AC(s)%20=%20K_p%20+%20%5Cfrac%7BK_i%7D%7Bs%7D%20+%20K_d%5C,%20s,%0A%5Ctag%7B4%7D"></span></p>
+<p>em que <img src="https://latex.codecogs.com/png.latex?K_p">, <img src="https://latex.codecogs.com/png.latex?K_i"> e <img src="https://latex.codecogs.com/png.latex?K_d"> são os ganhos proporcional, integral e derivativo <span class="citation" data-cites="astrom2021">(Åström; Murray, 2021, cap. 11)</span>.</p>
+</div>
+</section>
+</section>
+<section id="sec-analise" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-analise"><span class="header-section-number">3</span> Análise</h2>
+<section id="erro-em-regime" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="erro-em-regime"><span class="header-section-number">3.1</span> Erro em regime</h3>
+<p>O primeiro candidato é o controlador proporcional, com <img src="https://latex.codecogs.com/png.latex?K_i%20=%20K_d%20=%200">. O teorema do valor final mostra por que ele não basta.</p>
+<div id="thm-valor-final" class="theorem">
+<p><span class="theorem-title"><strong>Teorema 1 (Teorema do valor final)</strong></span> Se <img src="https://latex.codecogs.com/png.latex?sE(s)"> tem todos os polos no semiplano esquerdo aberto, então</p>
+<p><img src="https://latex.codecogs.com/png.latex?%0A%5Clim_%7Bt%20%5Cto%20%5Cinfty%7D%20e(t)%20=%20%5Clim_%7Bs%20%5Cto%200%7D%20s%5C,%20E(s).%0A"></p>
+</div>
+<p>Na malha da Figura&nbsp;2, sem saturação, o erro é <img src="https://latex.codecogs.com/png.latex?E(s)%20=%20R(s)%20/%20(1%20+%20C(s)%20P(s))">. Para uma referência em degrau unitário, <img src="https://latex.codecogs.com/png.latex?R(s)%20=%201/s">, e o teorema dá:</p>
+<p><span id="eq-erro-regime"><img src="https://latex.codecogs.com/png.latex?%0Ae_%5Cinfty%20=%20%5Cfrac%7B1%7D%7B1%20+%20C(0)%5C,%20P(0)%7D.%0A%5Ctag%7B5%7D"></span></p>
+<div class="proof">
+<p><span class="proof-title"><em>Comprovação</em>. </span>Com <img src="https://latex.codecogs.com/png.latex?R(s)%20=%201/s">, <img src="https://latex.codecogs.com/png.latex?sE(s)%20=%201/(1%20+%20C(s)P(s))">. Se a malha fechada é estável, os polos de <img src="https://latex.codecogs.com/png.latex?sE(s)"> estão no semiplano esquerdo, e o limite para <img src="https://latex.codecogs.com/png.latex?s%20%5Cto%200"> é obtido substituindo <img src="https://latex.codecogs.com/png.latex?s%20=%200">, o que leva à Eq.&nbsp;5. Quando <img src="https://latex.codecogs.com/png.latex?C(s)"> tem um integrador, <img src="https://latex.codecogs.com/png.latex?C(0)%20%5Cto%20%5Cinfty"> e o erro vai a zero.</p>
+</div>
+<div id="erro-p" class="cell" data-execution_count="4">
+<details open="" class="code-fold">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1">Kp_so <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span></span>
+<span id="cb4-2">e_inf_P <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Kp_so <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> ganho_dc)</span>
+<span id="cb4-3"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Erro em regime com Kp = </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>Kp_so<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>e_inf_P<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.3f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> rad/s (</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> e_inf_P<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">%)"</span>)</span></code></pre></div></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Erro em regime com Kp = 100: 0.091 rad/s (9.1%)</code></pre>
+</div>
+</div>
+<p>Com <img src="https://latex.codecogs.com/png.latex?K_p%20=%20100">, o erro em regime é de 9,1%, muito acima do requisito de 1%. Aumentar <img src="https://latex.codecogs.com/png.latex?K_p"> reduz o erro, mas também o amortecimento. O termo integral resolve o regime sem depender de ganho alto, e o termo derivativo devolve o amortecimento perdido. Os ganhos usados daqui em diante, <img src="https://latex.codecogs.com/png.latex?K_p%20=%20100">, <img src="https://latex.codecogs.com/png.latex?K_i%20=%20200"> e <img src="https://latex.codecogs.com/png.latex?K_d%20=%2010">, são os do projeto de <span class="citation" data-cites="ctms">Messner; Tilbury ([<em>s. d.</em>])</span>.</p>
+</section>
+<section id="polos-e-margens" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="polos-e-margens"><span class="header-section-number">3.2</span> Polos e margens</h3>
+<div id="ganhos" class="cell" data-execution_count="5">
+<details open="" class="code-fold">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1">ganhos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"P"</span>: (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>), <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"PI"</span>: (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>), <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"PID"</span>: (<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>)}</span>
+<span id="cb6-2">malhas <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {nome: ct.feedback(pid(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>g) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> P, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> nome, g <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> ganhos.items()}</span>
+<span id="cb6-3">L_pid <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> pid(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span>ganhos[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"PID"</span>]) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> P</span>
+<span id="cb6-4">mg, mf, wcg, wcf <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ct.margin(L_pid)</span>
+<span id="cb6-5"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Margem de fase do PID: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>mf<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> graus em </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>wcf<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> rad/s"</span>)</span></code></pre></div></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Margem de fase do PID: 94.6 graus em 19.04 rad/s</code></pre>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs"><li class="nav-item"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" aria-controls="tabset-1-1" aria-selected="true" href="">Polos de malha fechada</a></li><li class="nav-item"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" aria-controls="tabset-1-2" aria-selected="false" href="">Resposta em frequência</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" aria-labelledby="tabset-1-1-tab">
+<div id="cell-fig-polos" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display">
+<div id="fig-polos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-polos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-polos-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figura&nbsp;3: Polos de malha fechada para os três controladores. O PID leva todos os polos para o eixo real, o que elimina a oscilação."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-polos-output-1.png" width="663" height="317" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-polos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;3: Polos de malha fechada para os três controladores. O PID leva todos os polos para o eixo real, o que elimina a oscilação.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" aria-labelledby="tabset-1-2-tab">
+<div id="cell-fig-bode" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<div id="fig-bode" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bode-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-bode-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figura&nbsp;4: Diagrama de Bode da malha aberta L(s) = C(s)P(s) com o controlador PID. A linha tracejada marca a frequência de cruzamento de ganho."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-bode-output-1.png" width="662" height="411" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bode-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;4: Diagrama de Bode da malha aberta L(s) = C(s)P(s) com o controlador PID. A linha tracejada marca a frequência de cruzamento de ganho.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>O controlador proporcional e o PI deixam um par de polos complexos com parte imaginária próxima de 13 rad/s, a origem do sobressinal (Figura&nbsp;3). O PID põe os três polos sobre o eixo real e tem margem de fase de 94,6 graus (Figura&nbsp;4), folga ampla para incertezas no modelo.</p>
+</section>
+</section>
+<section id="sec-simulacao" class="level2 page-columns page-full" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-simulacao"><span class="header-section-number">4</span> Simulação</h2>
+<section id="resposta-ao-degrau" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="resposta-ao-degrau"><span class="header-section-number">4.1</span> Resposta ao degrau</h3>
+<p>A biblioteca <code>control</code> <span class="citation" data-cites="fuller2021">(Fuller et al., 2021)</span> fecha a malha e simula as três funções de transferência. A Tabela&nbsp;3 resume o desempenho e a Figura&nbsp;5 mostra as respostas.</p>
+<div class="cell" data-execution_count="8">
+<div id="tbl-metricas" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="8">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-metricas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela&nbsp;3: Desempenho em malha fechada, sem saturação, calculado sobre a resposta contínua ao degrau unitário.
+</figcaption>
+<div aria-describedby="tbl-metricas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown" data-execution_count="8">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Controlador</th>
+<th style="text-align: right;">Sobressinal</th>
+<th style="text-align: right;">Acomodação (2%)</th>
+<th style="text-align: right;">Subida (10% a 90%)</th>
+<th style="text-align: right;">Erro em regime</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">P</td>
+<td style="text-align: right;">13,6%</td>
+<td style="text-align: right;">3,00 s</td>
+<td style="text-align: right;">0,11 s</td>
+<td style="text-align: right;">9,1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PI</td>
+<td style="text-align: right;">30,5%</td>
+<td style="text-align: right;">0,78 s</td>
+<td style="text-align: right;">0,10 s</td>
+<td style="text-align: right;">0,0%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PID</td>
+<td style="text-align: right;">1,0%</td>
+<td style="text-align: right;">0,26 s</td>
+<td style="text-align: right;">0,13 s</td>
+<td style="text-align: right;">0,0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div id="cell-fig-comparacao" class="cell" data-execution_count="9">
+<div class="cell-output cell-output-display">
+<div id="fig-comparacao" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-comparacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-comparacao-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figura&nbsp;5: Resposta ao degrau de referência de 1 rad/s com os controladores P, PI e PID, sem limite de tensão. A faixa cinza marca ±2% da referência."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-comparacao-output-1.png" width="662" height="336" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-comparacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;5: Resposta ao degrau de referência de 1 rad/s com os controladores P, PI e PID, sem limite de tensão. A faixa cinza marca ±2% da referência.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>O PID cumpre todos os requisitos da Tabela&nbsp;1, exceto um que a simulação contínua não enxerga: a tensão. Para ver esse problema, é preciso simular o controlador como ele seria implementado em um microcontrolador.</p>
+</section>
+<section id="implementação-discreta" class="level3" data-number="4.2">
+<h3 data-number="4.2" class="anchored" data-anchor-id="implementação-discreta"><span class="header-section-number">4.2</span> Implementação discreta</h3>
+<p>Um controlador real calcula <img src="https://latex.codecogs.com/png.latex?u"> em instantes discretos, com período de amostragem <img src="https://latex.codecogs.com/png.latex?T_s">. A simulação a seguir roda o PID a 1 kHz e integra o motor (Eq.&nbsp;1 e Eq.&nbsp;2) com Runge-Kutta de quarta ordem entre amostras.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs"><li class="nav-item"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" aria-controls="tabset-2-1" aria-selected="true" href="">Laço de controle</a></li><li class="nav-item"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" aria-controls="tabset-2-2" aria-selected="false" href="">Casos simulados</a></li></ul>
+<div class="tab-content">
+<div id="tabset-2-1" class="tab-pane active" aria-labelledby="tabset-2-1-tab">
+<div id="sim-discreta" class="cell" data-execution_count="10">
+<details open="" class="code-fold">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="annotated-cell-10" style="background: #f1f3f5;"><pre class="sourceCode python code-annotation-code code-with-copy code-annotated"><code class="sourceCode python"><span id="annotated-cell-10-1"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> f(x, V):</span>
+<span id="annotated-cell-10-2">    w, i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> x</span>
+<span id="annotated-cell-10-3">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> np.array([(K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> b <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> w) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> J, (V <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> R <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> w) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> L])</span>
+<span id="annotated-cell-10-4"></span>
+<span id="annotated-cell-10-5"><span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">def</span> simula(Kp, Ki, Kd, Vmax<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>np.inf, anti_windup<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, derivada<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"medida"</span>,</span>
+<span id="annotated-cell-10-6">           Ts<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1e-3</span>, t_final<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3.0</span>, ref<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span>):</span>
+<span id="annotated-cell-10-7">    n <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">int</span>(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">round</span>(t_final <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> Ts))</span>
+<span id="annotated-cell-10-8">    x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.zeros(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)                       <span class="co" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;"># estado [ω, i]</span></span>
+<span id="annotated-cell-10-9">    integral, w_ant, e_ant <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.0</span></span>
+<span id="annotated-cell-10-10">    t <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.arange(n <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> Ts</span>
+<span id="annotated-cell-10-11">    W, U <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.zeros(n <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>), np.zeros(n <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>)</span>
+<span id="annotated-cell-10-12">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> k <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">range</span>(n):</span>
+<span id="annotated-cell-10-13">        w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> x[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]</span>
+<span id="annotated-cell-10-14">        e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ref <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> w</span>
+<span id="annotated-cell-10-15">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> derivada <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"medida"</span>:</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="1" onclick="event.preventDefault();">1</a><span id="annotated-cell-10-16" class="code-annotation-target">            D <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>Kd <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> w_ant) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> Ts</span>
+<span id="annotated-cell-10-17">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">else</span>:</span>
+<span id="annotated-cell-10-18">            D <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Kd <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> e_ant) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> Ts</span>
+<span id="annotated-cell-10-19">        u_livre <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Kp <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> integral <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> D</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="2" onclick="event.preventDefault();">2</a><span id="annotated-cell-10-20" class="code-annotation-target">        u <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.clip(u_livre, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>Vmax, Vmax)</span>
+<span id="annotated-cell-10-21">        <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">not</span> anti_windup <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">or</span> u <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">==</span> u_livre:</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="3" onclick="event.preventDefault();">3</a><span id="annotated-cell-10-22" class="code-annotation-target">            integral <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+=</span> Ki <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> Ts</span>
+<span id="annotated-cell-10-23">        w_ant, e_ant <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> w, e</span>
+<span id="annotated-cell-10-24">        k1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> f(x, u)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span> k2 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> f(x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k1, u)</span>
+<span id="annotated-cell-10-25">        k3 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> f(x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k2, u)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span> k4 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> f(x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k3, u)</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="4" onclick="event.preventDefault();">4</a><span id="annotated-cell-10-26" class="code-annotation-target">        x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> x <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (k1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k2 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k3 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> k4)</span>
+<span id="annotated-cell-10-27">        W[k <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>], U[k] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> x[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>], u</span>
+<span id="annotated-cell-10-28">    U[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> U[<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>]</span>
+<span id="annotated-cell-10-29">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> t, W, U</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div></div>
+</details>
+<div class="cell-annotation">
+<dl class="code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-10" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="16" data-code-annotation="1">Derivada da medida, e não do erro. As duas são iguais com referência constante, mas a derivada do erro produz um impulso quando a referência muda em degrau.</span>
+</dd>
+<dt data-target-cell="annotated-cell-10" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="20" data-code-annotation="2">Saturação: a fonte não entrega mais que <code>Vmax</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-10" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="22" data-code-annotation="3">Anti-windup por integração condicional: o integrador só acumula enquanto o atuador não está saturado <span class="citation" data-cites="astrom2006">(Åström; Hägglund, 2006, cap. 3)</span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-10" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="26" data-code-annotation="4">Um passo de Runge-Kutta de quarta ordem com a tensão mantida constante durante o período de amostragem, como faz um conversor digital-analógico com retentor de ordem zero.</span>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" aria-labelledby="tabset-2-2-tab">
+<div id="casos" class="cell" data-execution_count="11">
+<details open="" class="code-fold">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1">casos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {</span>
+<span id="cb8-2">    <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"derivada do erro, sem limite"</span>:        <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">dict</span>(derivada<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"erro"</span>),</span>
+<span id="cb8-3">    <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"derivada da medida, sem limite"</span>:      <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">dict</span>(),</span>
+<span id="cb8-4">    <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"12 V, sem anti-windup"</span>:               <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">dict</span>(Vmax<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">12</span>, anti_windup<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">False</span>, t_final<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4.0</span>),</span>
+<span id="cb8-5">    <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"12 V, com anti-windup"</span>:               <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">dict</span>(Vmax<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">12</span>, anti_windup<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, t_final<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4.0</span>),</span>
+<span id="cb8-6">}</span>
+<span id="cb8-7">sims <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {nome: simula(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span>, <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">**</span>cfg) <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> nome, cfg <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> casos.items()}</span>
+<span id="cb8-8"><span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> nome, (t, W, U) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">in</span> sims.items():</span>
+<span id="cb8-9">    so, ta, _, ef <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> metricas(t, W)</span>
+<span id="cb8-10">    <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>nome<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:32s}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">  sobressinal </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>so<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:5.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">%  acomodação </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>ta<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:4.2f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> s  pico de tensão </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>np<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">abs</span>(U)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">max</span>()<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:8.1f}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> V"</span>)</span></code></pre></div></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>derivada do erro, sem limite      sobressinal   1.0%  acomodação 0.26 s  pico de tensão  10100.0 V
+derivada da medida, sem limite    sobressinal  11.6%  acomodação 1.35 s  pico de tensão    100.0 V
+12 V, sem anti-windup             sobressinal  19.4%  acomodação 3.85 s  pico de tensão     12.0 V
+12 V, com anti-windup             sobressinal   0.0%  acomodação 1.24 s  pico de tensão     12.0 V</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Aviso</span>O pico de tensão do PID ideal
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Com a derivada calculada sobre o erro, o degrau de referência produz no primeiro período de amostragem um termo <img src="https://latex.codecogs.com/png.latex?K_d%20%5Ccdot%201%20/%20T_s">, e o controlador pede 10100 V. Com a derivada sobre a medida, o pico cai para 100 V, que é só o termo proporcional <img src="https://latex.codecogs.com/png.latex?K_p%20%5Ccdot%201">, mas o sobressinal sobe para 11,6%, porque a malha perde o zero que o termo derivativo colocava no caminho da referência. Nenhum dos dois cabe em uma fonte de 12 V.</p>
+</div>
+</div>
+</section>
+<section id="sec-saturacao" class="level3 page-columns page-full" data-number="4.3">
+<h3 data-number="4.3" class="anchored" data-anchor-id="sec-saturacao"><span class="header-section-number">4.3</span> Saturação e windup</h3>
+<p>Com a fonte limitada a 12 V, o motor recebe tensão máxima durante a subida e o erro demora mais para cair. Enquanto isso, o integrador continua somando um erro que o atuador não consegue corrigir. Quando a velocidade finalmente chega à referência, o integrador tem um valor acumulado muito maior que o necessário, e a velocidade passa do ponto. Esse efeito se chama <em>windup</em> do integrador.</p>
+<div id="fig-windup" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-windup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<div class="quarto-layout-row page-full">
+<div class="cell-output cell-output-display quarto-layout-cell-subref quarto-layout-cell page-columns page-full" data-ref-parent="fig-windup" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-windup-1" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full">
+<figure class="quarto-float quarto-subfloat-fig figure page-columns page-full">
+<div aria-describedby="fig-windup-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<a href="index_files/figure-html/fig-windup-output-1.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figura&nbsp;6&nbsp;(a): Velocidade"><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-windup-output-1.png" data-ref-parent="fig-windup" width="470" height="317" class="figure-img column-page-right"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-windup-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Velocidade
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display quarto-layout-cell-subref quarto-layout-cell page-columns page-full" data-ref-parent="fig-windup" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-windup-2" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full">
+<figure class="quarto-float quarto-subfloat-fig figure page-columns page-full">
+<div aria-describedby="fig-windup-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<a href="index_files/figure-html/fig-windup-output-2.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figura&nbsp;6&nbsp;(b): Tensão de armadura"><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-windup-output-2.png" data-ref-parent="fig-windup" width="470" height="317" class="figure-img column-page-right"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-windup-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Tensão de armadura
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-windup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;6: Resposta com a tensão limitada a 12 V. Sem anti-windup, o integrador acumula erro durante a saturação e a velocidade passa da referência. Com integração condicional, a resposta não tem sobressinal.
+</figcaption>
+</figure>
+</div>
+<p>Sem anti-windup, o sobressinal chega a 19,4% e a velocidade só se acomoda em 3,85 s. Com integração condicional, o sobressinal é de 0,0% e a acomodação ocorre em 1,24 s. Esse é o único dos casos simulados que cumpre todos os requisitos da Tabela&nbsp;1.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Dica</span>Outras formas de anti-windup
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>A integração condicional é a mais simples. Outra opção comum é o <em>back-calculation</em>, que realimenta a diferença entre <img src="https://latex.codecogs.com/png.latex?u"> saturado e <img src="https://latex.codecogs.com/png.latex?u"> livre no integrador com um ganho <img src="https://latex.codecogs.com/png.latex?K_%7Baw%7D">, descarregando o integrador de forma contínua em vez de congelá-lo <span class="citation" data-cites="astrom2006">(Åström; Hägglund, 2006, cap. 3)</span>. Em controladores na forma de velocidade (incremental), a saturação limita o próprio incremento e o problema praticamente desaparece.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="simulador-interativo" class="level3 page-columns page-full" data-number="4.4">
+<h3 data-number="4.4" class="anchored" data-anchor-id="simulador-interativo"><span class="header-section-number">4.4</span> Simulador interativo</h3>
+<p>O simulador abaixo roda o mesmo laço discreto da Seção&nbsp;4 no navegador. Experimente zerar <img src="https://latex.codecogs.com/png.latex?K_d">, desligar o anti-windup com a fonte de 12 V ou trocar a derivada da medida pela derivada do erro.</p>
+<div class="figura-interativa column-page-right">
+<div class="cell">
+<details class="code-fold hidden">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb10" data-startfrom="434" data-source-offset="-0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 433;"><span id="cb10-434">viewof Kp <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Inputs<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">range</span>([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">300</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">value</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">step</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Ganho proporcional Kp"</span>})</span>
+<span id="cb10-435">viewof Ki <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Inputs<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">range</span>([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">600</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">value</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">200</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">step</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Ganho integral Ki"</span>})</span>
+<span id="cb10-436">viewof Kd <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Inputs<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">range</span>([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">30</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">value</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">10</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">step</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Ganho derivativo Kd"</span>})</span>
+<span id="cb10-437">viewof Vmax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Inputs<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">range</span>([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">4</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">48</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">value</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">12</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">step</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Limite da fonte [V]"</span>})</span>
+<span id="cb10-438">viewof opcoes <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Inputs<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">checkbox</span>([<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Limitar tensão"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Anti-windup"</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">value</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> [<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Limitar tensão"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Anti-windup"</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Opções"</span>})</span>
+<span id="cb10-439">viewof derivada <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Inputs<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">radio</span>([<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"medida"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"erro"</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">value</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"medida"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Derivada sobre"</span>})</span>
+<span id="cb10-440"></span>
+<span id="cb10-441">sim <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {</span>
+<span id="cb10-442">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> J <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.01</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> b <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.1</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.01</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> R <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> L <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.5</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-443">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1e-3</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> n <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3000</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> ref <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-444">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> limita <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> opcoes<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">includes</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Limitar tensão"</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> aw <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> opcoes<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">includes</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Anti-windup"</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-445">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> f <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (w<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> i<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> V) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> [(K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> b <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> w) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> J<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> (V <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> R <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> K <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> w) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> L]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-446">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">let</span> w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> integral <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> wAnt <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> eAnt <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-447">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> pontos <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> []<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-448">  <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">for</span> (<span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">let</span> k <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span> k <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;=</span> n<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span> k<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">++</span>) {</span>
+<span id="cb10-449">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ref <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> w<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-450">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> D <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> derivada <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">===</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"medida"</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">?</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>Kd <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> wAnt) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> Kd <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> eAnt) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> Ts<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-451">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> livre <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> Kp <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> integral <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> D<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-452">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> u <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> limita <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">?</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>Vmax<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span>(Vmax<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> livre)) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> livre<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-453">    <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> (<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">!</span>aw <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">||</span> u <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">===</span> livre) integral <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+=</span> Ki <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> e <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> Ts<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-454">    wAnt <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> w<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span> eAnt <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> e<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-455">    pontos<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">push</span>({<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">t</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> k <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> Ts<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> w<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> u})<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-456">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> k1 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">f</span>(w<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> i<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> u)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-457">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> k2 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">f</span>(w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k1[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k1[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> u)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-458">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> k3 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">f</span>(w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k2[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k2[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> u)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-459">    <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> k4 <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">f</span>(w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k3[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k3[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> u)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-460">    w <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+=</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (k1[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k2[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k3[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> k4[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>])<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-461">    i <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+=</span> Ts <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">/</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">6</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> (k1[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k2[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> k3[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>] <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> k4[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>])<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-462">  }</span>
+<span id="cb10-463">  <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> pontos<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-464">}</span>
+<span id="cb10-465"></span>
+<span id="cb10-466">indicadores <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> {</span>
+<span id="cb10-467">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> ws <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">map</span>(p <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">w</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-468">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> so <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> (<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">...</span>ws) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">100</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-469">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">let</span> ult <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-470">  sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">forEach</span>((p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> k) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> { <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">if</span> (<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">abs</span>(p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">w</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&gt;</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.02</span>) ult <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> k<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span> })<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-471">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> ta <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ult <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">?</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> (ult <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;</span> sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">length</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">?</span> sim[ult <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">t</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">NaN</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-472">  <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">const</span> pico <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">...</span>sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">map</span>(p <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">abs</span>(p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">u</span>)))<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-473">  <span class="cf" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">return</span> {so<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> ta<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> pico<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">ok</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> so <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">5</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&amp;&amp;</span> ta <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&amp;&amp;</span> pico <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">&lt;=</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">12.0001</span>}<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">;</span></span>
+<span id="cb10-474">}</span>
+<span id="cb10-475"></span>
+<span id="cb10-476">fmt <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> (x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> c <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>) <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Number</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">isFinite</span>(x) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">?</span> x<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">toFixed</span>(c)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">replace</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"."</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">","</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"mais de 3"</span></span>
+<span id="cb10-477"></span>
+<span id="cb10-478"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">html</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">`&lt;div class="resultado"&gt;Sobressinal &lt;b&gt;</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">fmt</span>(indicadores<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">so</span>)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">%&lt;/b&gt;. Acomodação em &lt;b&gt;</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">fmt</span>(indicadores<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">ta</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> s&lt;/b&gt;. Pico de tensão &lt;b&gt;</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">fmt</span>(indicadores<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">pico</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>)<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> V&lt;/b&gt;. </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span>indicadores<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">ok</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">?</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Cumpre os requisitos."</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Não cumpre todos os requisitos."</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">&lt;/div&gt;`</span></span></code></pre></div></div>
+</details>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-4" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-6" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-7" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-8" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-9" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-10" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold hidden">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb11" data-startfrom="485" data-source-offset="-0" style="background: #f1f3f5;"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 484;"><span id="cb11-485">estilo <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ({<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">fontFamily</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">fontSize</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"13px"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">background</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"transparent"</span>})</span>
+<span id="cb11-486"></span>
+<span id="cb11-487"><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">html</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">`</span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">${</span>Plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">plot</span>({</span>
+<span id="cb11-488">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">width</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">920</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">height</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">300</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">marginLeft</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">style</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> estilo<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-489">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">x</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">null</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">domain</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> [<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>]}<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-490">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">y</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Velocidade ω [rad/s]"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">domain</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> [<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.4</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> d3<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> p <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">w</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.05</span>)]}<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-491">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">grid</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">true</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-492">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">marks</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> [</span>
+<span id="cb11-493">    Plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">rect</span>([{}]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">x1</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">x2</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">y1</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.98</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">y2</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.02</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">fill</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#888"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">fillOpacity</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.15</span>})<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-494">    Plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ruleY</span>([<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">stroke</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"currentColor"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">strokeDasharray</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"2,3"</span>})<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-495">    Plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">line</span>(sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">x</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"t"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">y</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"w"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">stroke</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#3a87c0"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">strokeWidth</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2.5</span>})</span>
+<span id="cb11-496">  ]</span>
+<span id="cb11-497">})<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}${</span>Plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">plot</span>({</span>
+<span id="cb11-498">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">width</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">920</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">height</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">220</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">marginLeft</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">50</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">style</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> estilo<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-499">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">x</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Tempo [s]"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">domain</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> [<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>]}<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-500">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">y</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">label</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Tensão [V]"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">domain</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> [<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span>(<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span><span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> d3<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span>(sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> p <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">u</span>))<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">min</span>(<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">Math</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">14</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> Vmax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.15</span>)<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> d3<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">max</span>(sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> p <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">=&gt;</span> p<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="at" style="color: #657422;
+background-color: null;
+font-style: inherit;">u</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.05</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">+</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span>)]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">clamp</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">true</span>}<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-501">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">grid</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">true</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-502">  <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">marks</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> [</span>
+<span id="cb11-503">    opcoes<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">includes</span>(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Limitar tensão"</span>) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">?</span> Plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">ruleY</span>([Vmax<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span>Vmax]<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">stroke</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#888"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">strokeDasharray</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"4,3"</span>}) <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">null</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span></span>
+<span id="cb11-504">    Plot<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span><span class="fu" style="color: #4758AB;
+background-color: null;
+font-style: inherit;">line</span>(sim<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> {<span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">x</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"t"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">y</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"u"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">stroke</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"#e8933a"</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">strokeWidth</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">,</span> <span class="dt" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">clip</span><span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:</span> <span class="kw" style="color: #003B4F;
+background-color: null;
+font-weight: bold;
+font-style: inherit;">true</span>})</span>
+<span id="cb11-505">  ]</span>
+<span id="cb11-506">})<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="vs" style="color: #20794D;
+background-color: null;
+font-style: inherit;">`</span></span></code></pre></div></div>
+</details>
+<div id="fig-interativa" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-interativa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div id="fig-interativa-1" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-interativa-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-2-1" data-nodetype="declaration">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-interativa-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a)
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-interativa-2" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-interativa-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-2-2" data-nodetype="expression">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-interativa-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b)
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-interativa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;7: Simulação do laço discreto calculada no navegador. Em cima, a velocidade com a faixa de ±2% da referência; embaixo, a tensão de armadura, com o limite da fonte tracejado quando ativo.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-validacao" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-validacao"><span class="header-section-number">5</span> Validação</h2>
+<p>Sem dados de bancada, a validação possível aqui é interna: conferir que a simulação discreta, escrita à mão, reproduz a resposta da função de transferência contínua calculada pela biblioteca <code>control</code>. As duas implementações são independentes; se concordam, o laço da Seção&nbsp;4 não tem erros de sinal ou de unidade.</p>
+<div id="cell-fig-validacao" class="cell" data-execution_count="14">
+<details open="" class="code-fold">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1">t_d, W_d, _ <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> sims[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"derivada do erro, sem limite"</span>]</span>
+<span id="cb12-2">W_c <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> ct.step_response(malhas[<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"PID"</span>], T<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>t_d)[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1</span>]</span>
+<span id="cb12-3">dif <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> W_d <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">-</span> W_c</span>
+<span id="cb12-4">dif_max <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> np.<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">abs</span>(dif).<span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">max</span>()</span>
+<span id="cb12-5"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Maior diferença: </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>dif_max<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">:.2e}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;"> rad/s"</span>)</span>
+<span id="cb12-6"></span>
+<span id="cb12-7">fig, ax <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span> plt.subplots(figsize<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">7</span>, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">2.6</span>))</span>
+<span id="cb12-8">ax.plot(t_d, <span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1e3</span> <span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">*</span> dif, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>VERDE, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">1.5</span>)</span>
+<span id="cb12-9">ax.axhline(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, color<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span>CINZA, lw<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.8</span>)</span>
+<span id="cb12-10">ax.set_xlabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Tempo [s]"</span>)</span>
+<span id="cb12-11">ax.set_ylabel(<span class="st" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"Diferença [mrad/s]"</span>)</span>
+<span id="cb12-12">ax.set_xlim(<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>, <span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">3</span>)</span>
+<span id="cb12-13">ax.grid(<span class="va" style="color: #111111;
+background-color: null;
+font-style: inherit;">True</span>, alpha<span class="op" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">=</span><span class="fl" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0.3</span>)</span>
+<span id="cb12-14">fig.tight_layout()</span>
+<span id="cb12-15">plt.show()</span></code></pre></div></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Maior diferença: 9.72e-03 rad/s</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-validacao" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-validacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-validacao-output-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figura&nbsp;8: Diferença entre a simulação discreta (derivada do erro, sem limite de tensão, 1 kHz) e a resposta contínua do PID calculada pela biblioteca control."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-validacao-output-2.png" class="quarto-figure quarto-figure-center figure-img" width="649" height="240"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-validacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figura&nbsp;8: Diferença entre a simulação discreta (derivada do erro, sem limite de tensão, 1 kHz) e a resposta contínua do PID calculada pela biblioteca control.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>A maior diferença é de 9,7 mrad/s, ou 0,97% da referência, concentrada no início da resposta, onde a derivada discreta aproxima mal o impulso do termo derivativo contínuo. Reduzir <img src="https://latex.codecogs.com/png.latex?T_s"> reduz essa diferença na mesma proporção, o comportamento esperado de uma discretização de primeira ordem.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Importante</span>O que esta validação não cobre
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Ela confirma que o código implementa o modelo, não que o modelo descreve um motor real. Para isso seria preciso medir a velocidade de um motor com encoder, aplicar degraus de tensão e ajustar <img src="https://latex.codecogs.com/png.latex?J">, <img src="https://latex.codecogs.com/png.latex?b">, <img src="https://latex.codecogs.com/png.latex?K">, <img src="https://latex.codecogs.com/png.latex?R"> e <img src="https://latex.codecogs.com/png.latex?L"> aos dados, como no ajuste da constante de tempo de um sistema de primeira ordem.</p>
+</div>
+</div>
+</section>
+<section id="sec-limitacoes" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-limitacoes"><span class="header-section-number">6</span> Limitações</h2>
+<ol type="1">
+<li><strong>Parâmetros de referência.</strong> Os valores da Tabela&nbsp;2 vêm de um tutorial e não de um motor medido. Motores pequenos reais costumam ter indutância bem menor, o que afasta o polo elétrico e simplifica a planta para primeira ordem.</li>
+<li><strong>Atrito apenas viscoso.</strong> O modelo ignora o atrito de Coulomb e a zona morta do acionamento, que criam um erro em baixa velocidade que o integrador só corrige devagar.</li>
+<li><strong>Sensor ideal.</strong> A medida de velocidade não tem ruído nem quantização. Com um encoder real, o termo derivativo amplifica o ruído, e a prática é filtrá-lo com um polo em <img src="https://latex.codecogs.com/png.latex?N/K_d">, com <img src="https://latex.codecogs.com/png.latex?N"> entre 5 e 20 <span class="citation" data-cites="astrom2021">(Åström; Murray, 2021, cap. 11)</span>.</li>
+<li><strong>Carga constante.</strong> Não há perturbação de torque. O integrador também rejeita perturbações constantes de carga, mas o transitório dessa rejeição não foi avaliado.</li>
+<li><strong>Atraso de cálculo.</strong> A simulação aplica <img src="https://latex.codecogs.com/png.latex?u"> no mesmo instante em que mede <img src="https://latex.codecogs.com/png.latex?%5Comega">. Um microcontrolador introduz um atraso de até um período, irrelevante a 1 kHz para esta planta, mas não para malhas mais rápidas.</li>
+</ol>
+</section>
+<section id="referências" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="referências">Referências</h2>
+<div id="refs" class="references csl-bib-body" data-entry-spacing="1">
+<div id="ref-astrom2006" class="csl-entry">
+ÅSTRÖM, Karl Johan; HÄGGLUND, Tore. <strong>Advanced PID Control</strong>. Research Triangle Park: ISA, 2006
+</div>
+<div id="ref-astrom2021" class="csl-entry">
+ÅSTRÖM, Karl Johan; MURRAY, Richard M. <strong>Feedback Systems: An Introduction for Scientists and Engineers</strong>. 2. ed. Princeton: Princeton University Press, 2021
+</div>
+<div id="ref-franklin2019" class="csl-entry">
+FRANKLIN, Gene F.; POWELL, J. David; EMAMI-NAEINI, Abbas. <strong>Feedback Control of Dynamic Systems</strong>. 8. ed. New York: Pearson, 2019
+</div>
+<div id="ref-fuller2021" class="csl-entry">
+FULLER, Sawyer <em>et al.</em> The Python Control Systems Library (python-control). <em>In</em>. IEEE CONFERENCE ON DECISION AND CONTROL (CDC). <strong>Proceedings</strong>. Austin, 2021
+</div>
+<div id="ref-ctms" class="csl-entry">
+MESSNER, Bill; TILBURY, Dawn. <strong>Control Tutorials for MATLAB and Simulink: DC Motor Speed</strong>. University of Michigan, [<em>s. d.</em>]. Disponível em: &lt;<a href="https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&amp;section=SystemModeling">https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&amp;section=SystemModeling</a>&gt;
+</div>
+<div id="ref-ogata2010" class="csl-entry">
+OGATA, Katsuhiko. <strong>Engenharia de Controle Moderno</strong>. 5. ed. São Paulo: Pearson Prentice Hall, 2010
+</div>
+</div>
+</section>
+
+
+
+<div id="quarto-appendix" class="default"><section id="ambiente-de-execução" class="level2 appendix unnumbered"><h2 class="anchored quarto-appendix-heading">Ambiente de execução</h2><div class="quarto-appendix-contents">
+
+<p>Os resultados deste post foram gerados com as versões abaixo.</p>
+<div id="versoes" class="cell" data-execution_count="15">
+<details open="" class="code-fold">
+<summary>Código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14" style="background: #f1f3f5;"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><span class="im" style="color: #00769E;
+background-color: null;
+font-style: inherit;">import</span> sys, scipy, matplotlib</span>
+<span id="cb14-2"><span class="bu" style="color: null;
+background-color: null;
+font-style: inherit;">print</span>(<span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"Python </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>sys<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>version<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>split()[<span class="dv" style="color: #AD0000;
+background-color: null;
+font-style: inherit;">0</span>]<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, numpy </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>np<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>__version__<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, scipy </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>scipy<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>__version__<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, "</span></span>
+<span id="cb14-3">      <span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">f"matplotlib </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>matplotlib<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>__version__<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">, control </span><span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">{</span>ct<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">.</span>__version__<span class="sc" style="color: #5E5E5E;
+background-color: null;
+font-style: inherit;">}</span><span class="ss" style="color: #20794D;
+background-color: null;
+font-style: inherit;">"</span>)</span></code></pre></div></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Python 3.10.13, numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9, control 0.10.2</code></pre>
+</div>
+</div>
+
+
+</div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citação</h2><div><div class="quarto-appendix-secondary-label">Por favor, cite este trabalho como:</div><div id="ref-rosa2026" class="csl-entry quarto-appendix-citeas">
+ROSA, Paulo Henrique. <strong>Controle PID de velocidade de um motor
+CC</strong>. <strong>Under Control</strong>. 17 dez. 2026. Disponível
+em: &lt;<a href="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/">https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/</a>&gt;
+</div></div></section></div> ]]></description>
+  <category>sistemas-de-controle</category>
+  <category>ogata</category>
+  <category>pid</category>
+  <guid>https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/</guid>
+  <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+  <media:content url="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/cover.png" medium="image" type="image/png" height="74" width="144"/>
+</item>
 <item>
   <title>O Impacto do Balanceamento de Dados na Classificação de Solo e Árvore Usando Deep Learning</title>
   <dc:creator>Paulo Henrique Rosa</dc:creator>
