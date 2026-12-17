@@ -1,0 +1,2010 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Paulo Henrique Rosa">
+<meta name="dcterms.date" content="2026-12-17">
+<meta name="description" content="From the electrical and mechanical model of the motor to a PID controller with saturation and anti-windup, with frequency analysis, discrete-time simulation and an interactive simulator in the browser.">
+
+<title>PID speed control of a DC motor – Under Control</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
+  margin-bottom: 0em;
+}
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
+}
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
+}
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../favicon.png" rel="icon" type="image/png">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-a2d0c8cd33374c316d03a0c9c99949eb.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-dark-29e362dc279bce1e188c49c4d79248b6.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-a2d0c8cd33374c316d03a0c9c99949eb.css" rel="stylesheet" class="quarto-color-scheme-extra" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-3cf7f004a6121d86697c39ec0b128277.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-dark-c4b6f32ddf73009227e4eae70232e2ee.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<link href="../../site_libs/bootstrap/bootstrap-3cf7f004a6121d86697c39ec0b128277.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme-extra" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<style>html{ scroll-behavior: smooth; }</style>
+<script type="module" src="../../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
+<link href="../../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
+<script src="../../site_libs/quarto-diagram/mermaid.min.js"></script>
+<script src="../../site_libs/quarto-diagram/mermaid-init.js"></script>
+<link href="../../site_libs/quarto-diagram/mermaid.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap">
+<link rel="apple-touch-icon" sizes="180x180" href="https://paulohenriquerosa.github.io/under-control/apple-touch-icon.png">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<meta property="og:title" content="PID speed control of a DC motor – Under Control">
+<meta property="og:description" content="From the electrical and mechanical model of the motor to a PID controller with saturation and anti-windup, with frequency analysis, discrete-time simulation and an interactive simulator in the browser.">
+<meta property="og:image" content="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/cover.png">
+<meta property="og:site_name" content="Under Control">
+<meta property="og:image:height" content="540">
+<meta property="og:image:width" content="1050">
+<meta name="twitter:title" content="PID speed control of a DC motor – Under Control">
+<meta name="twitter:description" content="From the electrical and mechanical model of the motor to a PID controller with saturation and anti-windup, with frequency analysis, discrete-time simulation and an interactive simulator in the browser.">
+<meta name="twitter:image" content="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="citation_title" content="PID speed control of a DC motor">
+<meta name="citation_author" content="Paulo Henrique Rosa">
+<meta name="citation_publication_date" content="2026-12-17">
+<meta name="citation_cover_date" content="2026-12-17">
+<meta name="citation_year" content="2026">
+<meta name="citation_online_date" content="2026-12-17">
+<meta name="citation_fulltext_html_url" content="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/en.html">
+<meta name="citation_language" content="en">
+<meta name="citation_journal_title" content="Under Control">
+<meta name="citation_reference" content="citation_title=Engenharia de controle moderno; citation_author=Katsuhiko Ogata; citation_publication_date=2010; citation_cover_date=2010; citation_year=2010;">
+<meta name="citation_reference" content="citation_title=Feedback systems: An introduction for scientists and engineers; citation_author=Karl Johan Åström; citation_author=Richard M. Murray; citation_publication_date=2021; citation_cover_date=2021; citation_year=2021;">
+<meta name="citation_reference" content="citation_title=Advanced PID control; citation_author=Karl Johan Åström; citation_author=Tore Hägglund; citation_publication_date=2006; citation_cover_date=2006; citation_year=2006;">
+<meta name="citation_reference" content="citation_title=Feedback control of dynamic systems; citation_author=Gene F. Franklin; citation_author=J. David Powell; citation_author=Abbas Emami-Naeini; citation_publication_date=2019; citation_cover_date=2019; citation_year=2019;">
+<meta name="citation_reference" content="citation_title=Control tutorials for MATLAB and Simulink: DC motor speed; citation_author=Bill Messner; citation_author=Dawn Tilbury; citation_fulltext_html_url=https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&amp;section=SystemModeling; citation_publisher=University of Michigan;">
+<meta name="citation_reference" content="citation_title=The Python control systems library (python-control); citation_author=Sawyer Fuller; citation_author=Ben Greiner; citation_author=Jason Moore; citation_author=Richard Murray; citation_author=René Paassen; citation_author=Rory Yorke; citation_publication_date=2021; citation_cover_date=2021; citation_year=2021; citation_conference_title=Proceedings;">
+</head>
+
+<body class="floating nav-fixed slimcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = false;
+    const queryPrefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+    const darkModeDefault = queryPrefersDark.matches;
+      document.querySelector('link#quarto-text-highlighting-styles.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+      document.querySelector('link#quarto-bootstrap.quarto-color-scheme-extra').rel = 'disabled-stylesheet';
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    queryPrefersDark.addEventListener("change", e => {
+      if(window.localStorage.getItem("quarto-color-scheme") !== null)
+        return;
+      const alternate = e.matches
+      toggleColorMode(alternate);
+      refreshSafariScrollbar();
+      localAlternateSentinel = e.matches ? 'alternate' : 'default'; // this is used alongside local storage!
+      toggleGiscusIfUsed(alternate, darkModeDefault);
+    });
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../logo.svg" alt="" class="navbar-logo light-content">
+    <img src="../../logo-escuro.svg" alt="" class="navbar-logo dark-content">
+    </a>
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Under Control</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../index.html"> 
+<span class="menu-text">Posts</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../projetos.html"> 
+<span class="menu-text">Projetos</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../about.html"> 
+<span class="menu-text">Sobre</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../en/index.html"> 
+<span class="menu-text">EN</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/paulohenriquerosa"> <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="../../index.xml"> <i class="bi bi-rss" role="img" aria-label="Feed RSS">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Section">
+    <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#sec-pergunta" id="toc-sec-pergunta" class="nav-link active" data-scroll-target="#sec-pergunta"><span class="header-section-number">1</span> Question</a></li>
+  <li><a href="#sec-modelo" id="toc-sec-modelo" class="nav-link" data-scroll-target="#sec-modelo"><span class="header-section-number">2</span> Model</a></li>
+  <li><a href="#sec-analise" id="toc-sec-analise" class="nav-link" data-scroll-target="#sec-analise"><span class="header-section-number">3</span> Analysis</a></li>
+  <li><a href="#sec-simulacao" id="toc-sec-simulacao" class="nav-link" data-scroll-target="#sec-simulacao"><span class="header-section-number">4</span> Simulation</a></li>
+  <li><a href="#sec-validacao" id="toc-sec-validacao" class="nav-link" data-scroll-target="#sec-validacao"><span class="header-section-number">5</span> Validation</a></li>
+  <li><a href="#sec-limitacoes" id="toc-sec-limitacoes" class="nav-link" data-scroll-target="#sec-limitacoes"><span class="header-section-number">6</span> Limitations</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  
+  </ul>
+</nav>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar zindex-bottom">
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">PID speed control of a DC motor</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">control-systems</div>
+    <div class="quarto-category">ogata</div>
+    <div class="quarto-category">pid</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    From the electrical and mechanical model of the motor to a PID controller with saturation and anti-windup, with frequency analysis, discrete-time simulation and an interactive simulator in the browser.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Paulo Henrique Rosa </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">December 17, 2026</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><a href="../../posts/controle-pid-de-velocidade-de-um-motor-cc/index.html" class="uc-traducao" hreflang="pt-BR">Ler em português</a></p>
+<section id="sec-pergunta" class="level2 page-columns page-full" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-pergunta"><span class="header-section-number">1</span> Question</h2>
+<p>A DC motor powered by a 12 V supply must reach a reference speed and hold it. Which controller brings the shaft to the right speed quickly and without much overshoot, without asking the supply for a voltage it cannot deliver?</p>
+<p>Any control textbook seems to answer this, and in part it does: the classic PID controller solves the linear problem in a few lines. The interesting part is what textbooks tend to leave for later: the peak voltage the controller asks for, what happens when the supply saturates, and how the integral term behaves at that moment.</p>
+<p>The design requirements, adapted from <span class="citation" data-cites="ctms"><a href="#ref-ctms" role="doc-biblioref">[1]</a></span>, are listed in <a href="#tbl-requisitos" class="quarto-xref">Table&nbsp;1</a>.</p>
+<div id="tbl-requisitos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-requisitos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Performance requirements for a 1 rad/s step reference. The voltage limit is added here; the original tutorial does not impose it.
+</figcaption>
+<div aria-describedby="tbl-requisitos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Requirement</th>
+<th style="text-align: left;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Settling time (2% criterion)</td>
+<td style="text-align: left;">less than 2 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Overshoot</td>
+<td style="text-align: left;">less than 5%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Steady-state error for a reference step</td>
+<td style="text-align: left;">less than 1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Armature voltage</td>
+<td style="text-align: left;">between -12 V and 12 V</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+
+<div class="no-row-height column-margin column-container"><div class="">
+<p>The 1 rad/s reference (about 9.5 rpm) is small on purpose: the system is linear, so any other amplitude scales the response. What does not scale is saturation, the subject of <a href="#sec-saturacao" class="quarto-xref">Section&nbsp;4.3</a>.</p>
+</div></div></section>
+<section id="sec-modelo" class="level2 page-columns page-full" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-modelo"><span class="header-section-number">2</span> Model</h2>
+<section id="motor-equations" class="level3 page-columns page-full" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="motor-equations"><span class="header-section-number">2.1</span> Motor equations</h3>
+<p>The motor is modeled as an armature circuit with resistance <span class="math inline">\(R\)</span> and inductance <span class="math inline">\(L\)</span>, coupled to a rotor with moment of inertia <span class="math inline">\(J\)</span> and viscous friction <span class="math inline">\(b\)</span> <span class="citation" data-cites="ogata2010 franklin2019"><a href="#ref-ogata2010" role="doc-biblioref">[2, Ch. 3]</a>, <a href="#ref-franklin2019" role="doc-biblioref">[3, Ch. 2]</a></span>. The applied voltage <span class="math inline">\(V\)</span> is the input and the angular velocity <span class="math inline">\(\omega\)</span> is the output. The electromechanical coupling has two sides: torque is proportional to current, <span class="math inline">\(\tau = K_t\, i\)</span>, and the back electromotive force is proportional to speed, <span class="math inline">\(e = K_e\, \omega\)</span>.<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>
+<div class="no-row-height column-margin column-container"><div id="fn1"><p><sup>1</sup>&nbsp;In SI units, <span class="math inline">\(K_t\)</span> in N·m/A and <span class="math inline">\(K_e\)</span> in V·s/rad have the same numerical value, a consequence of energy conservation in the coupling. That is why the model uses a single constant <span class="math inline">\(K\)</span>.</p></div></div><p>Kirchhoff’s voltage law in the armature circuit and Newton’s second law for rotation give:</p>
+<p><span id="eq-eletrica"><span class="math display">\[
+L \frac{di}{dt} + R\, i = V - K \omega
+\tag{1}\]</span></span></p>
+<p><span id="eq-mecanica"><span class="math display">\[
+J \frac{d\omega}{dt} + b\, \omega = K i
+\tag{2}\]</span></span></p>
+<p>Taking the Laplace transform with zero initial conditions and eliminating the current between <a href="#eq-eletrica" class="quarto-xref">Eq.&nbsp;1</a> and <a href="#eq-mecanica" class="quarto-xref">Eq.&nbsp;2</a> gives the plant transfer function:</p>
+<p><span id="eq-planta"><span class="math display">\[
+P(s) = \frac{\Omega(s)}{V(s)} = \frac{K}{(J s + b)(L s + R) + K^2}
+\tag{3}\]</span></span></p>
+<p>The numerical values in <a href="#tbl-parametros" class="quarto-xref">Table&nbsp;2</a> are those of the reference motor in <span class="citation" data-cites="ctms"><a href="#ref-ctms" role="doc-biblioref">[1]</a></span>. They were not measured on a real motor; <a href="#sec-limitacoes" class="quarto-xref">Section&nbsp;6</a> discusses what that implies.</p>
+<div id="tbl-parametros" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-parametros-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Motor parameters.
+</figcaption>
+<div aria-describedby="tbl-parametros-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th style="text-align: center;">Symbol</th>
+<th style="text-align: left;">Description</th>
+<th style="text-align: right;">Value</th>
+<th style="text-align: left;">Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(J\)</span></td>
+<td style="text-align: left;">Rotor moment of inertia</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: left;">kg·m²</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(b\)</span></td>
+<td style="text-align: left;">Viscous friction coefficient</td>
+<td style="text-align: right;">0.1</td>
+<td style="text-align: left;">N·m·s</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(K\)</span></td>
+<td style="text-align: left;">Torque and back-EMF constant</td>
+<td style="text-align: right;">0.01</td>
+<td style="text-align: left;">N·m/A</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(R\)</span></td>
+<td style="text-align: left;">Armature resistance</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: left;">Ω</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(L\)</span></td>
+<td style="text-align: left;">Armature inductance</td>
+<td style="text-align: right;">0.5</td>
+<td style="text-align: left;">H</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<div id="setup" class="cell" data-execution_count="1">
+<details class="code-fold">
+<summary>Parameters and helper functions</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> warnings</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> control <span class="im">as</span> ct</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Spurious floating-point warnings from the macOS BLAS in python-control's matrix products.</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>warnings.filterwarnings(<span class="st">"ignore"</span>, category<span class="op">=</span><span class="pp">RuntimeWarning</span>, module<span class="op">=</span><span class="st">"control"</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>plt.rcParams.update({<span class="st">"axes.spines.top"</span>: <span class="va">False</span>, <span class="st">"axes.spines.right"</span>: <span class="va">False</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>                     <span class="st">"font.size"</span>: <span class="dv">10</span>})</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>BLACK, ORANGE, GREEN, GRAY <span class="op">=</span> <span class="st">"#171717"</span>, <span class="st">"#e8933a"</span>, <span class="st">"#3a9a5b"</span>, <span class="st">"#888888"</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>J, b, K, R, L <span class="op">=</span> <span class="fl">0.01</span>, <span class="fl">0.1</span>, <span class="fl">0.01</span>, <span class="fl">1.0</span>, <span class="fl">0.5</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>s <span class="op">=</span> ct.tf(<span class="st">"s"</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>P <span class="op">=</span> K <span class="op">/</span> ((J <span class="op">*</span> s <span class="op">+</span> b) <span class="op">*</span> (L <span class="op">*</span> s <span class="op">+</span> R) <span class="op">+</span> K<span class="op">**</span><span class="dv">2</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> pid(Kp, Ki, Kd):</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> Kp <span class="op">+</span> Ki <span class="op">/</span> s <span class="op">+</span> Kd <span class="op">*</span> s</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> metrics(t, w, ref<span class="op">=</span><span class="fl">1.0</span>, band<span class="op">=</span><span class="fl">0.02</span>):</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""Overshoot [%], settling time [s], 10-90% rise time [s] and final error."""</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    overshoot <span class="op">=</span> <span class="bu">max</span>(<span class="fl">0.0</span>, (w.<span class="bu">max</span>() <span class="op">-</span> ref) <span class="op">/</span> ref <span class="op">*</span> <span class="dv">100</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    outside <span class="op">=</span> np.flatnonzero(np.<span class="bu">abs</span>(w <span class="op">-</span> ref) <span class="op">&gt;</span> band <span class="op">*</span> ref)</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    t_settle <span class="op">=</span> t[<span class="bu">min</span>(outside[<span class="op">-</span><span class="dv">1</span>] <span class="op">+</span> <span class="dv">1</span>, <span class="bu">len</span>(t) <span class="op">-</span> <span class="dv">1</span>)] <span class="cf">if</span> outside.size <span class="cf">else</span> <span class="fl">0.0</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>    t_rise <span class="op">=</span> t[np.argmax(w <span class="op">&gt;=</span> <span class="fl">0.9</span> <span class="op">*</span> ref)] <span class="op">-</span> t[np.argmax(w <span class="op">&gt;=</span> <span class="fl">0.1</span> <span class="op">*</span> ref)]</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> overshoot, t_settle, t_rise, ref <span class="op">-</span> w[<span class="op">-</span><span class="dv">1</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+<p>The DC gain and the open-loop poles follow directly from <a href="#eq-planta" class="quarto-xref">Eq.&nbsp;3</a>:</p>
+<div id="malha-aberta" class="cell" data-execution_count="2">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>poles_P <span class="op">=</span> np.sort(ct.poles(P).real)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>dc_gain <span class="op">=</span> ct.dcgain(P)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">"Plant poles [1/s]:"</span>, np.<span class="bu">round</span>(poles_P, <span class="dv">3</span>))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"DC gain: </span><span class="sc">{</span>dc_gain<span class="sc">:.4f}</span><span class="ss"> (rad/s)/V"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Plant poles [1/s]: [-9.997 -2.003]
+DC gain: 0.0999 (rad/s)/V</code></pre>
+</div>
+</div>
+<div id="cell-fig-malha-aberta" class="cell page-columns page-full" data-execution_count="3">
+
+<div class="no-row-height column-margin column-container"><div class="cell-output cell-output-display">
+<div id="fig-malha-aberta" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-malha-aberta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="en_files/figure-html/fig-malha-aberta-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Plant response to a 1 V step, without control. The speed settles at about 0.1 rad/s."><img src="en_files/figure-html/fig-malha-aberta-output-1.png" width="297" height="221" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-malha-aberta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Plant response to a 1 V step, without control. The speed settles at about 0.1 rad/s.
+</figcaption>
+</figure>
+</div>
+</div></div></div>
+<p>The plant has two real poles, at -10.00 and -2.00 s⁻¹. They lie close to <span class="math inline">\(b/J = 10\)</span> s⁻¹ and <span class="math inline">\(R/L = 2\)</span> s⁻¹: in this motor, with its high inductance, the electrical dynamics are the slower ones. The DC gain is only 0.100 (rad/s)/V, so in open loop about 10 V would be needed to reach 1 rad/s, and any change in load would change the final speed (<a href="#fig-malha-aberta" class="quarto-xref">Figure&nbsp;1</a>).</p>
+</section>
+<section id="control-loop" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="control-loop"><span class="header-section-number">2.2</span> Control loop</h3>
+<p>The strategy is the unity feedback loop of <a href="#fig-diagrama" class="quarto-xref">Figure&nbsp;2</a>: a sensor measures the speed, the error <span class="math inline">\(e = r - \omega\)</span> drives the controller, and the controller output goes through a saturation block, which represents the supply limit, before reaching the motor.</p>
+<div class="cell" data-layout-align="center">
+<div class="cell-output-display">
+<div id="fig-diagrama" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-diagrama-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div>
+
+<pre class="mermaid mermaid-js" data-label="fig-diagrama">flowchart LR
+    r(["r"]) --&gt; soma(("Σ"))
+    soma -- "e" --&gt; C["PID controller"]
+    C -- "u" --&gt; S["Saturation ±12 V"]
+    S -- "V" --&gt; M["Motor P(s)"]
+    M --&gt; w(["ω"])
+    M -- "sensor" --&gt; soma
+</pre>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-diagrama-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Speed control loop with unity feedback. The saturation block limits the armature voltage to ±12 V.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="def-pid" class="theorem definition">
+<p><span class="theorem-title"><strong>Definition 1 (PID controller)</strong></span> A proportional-integral-derivative controller computes the control signal from the error <span class="math inline">\(e(t)\)</span> as</p>
+<p><span id="eq-pid"><span class="math display">\[
+u(t) = K_p\, e(t) + K_i \int_0^t e(\theta)\, d\theta + K_d \frac{de(t)}{dt},
+\qquad
+C(s) = K_p + \frac{K_i}{s} + K_d\, s,
+\tag{4}\]</span></span></p>
+<p>where <span class="math inline">\(K_p\)</span>, <span class="math inline">\(K_i\)</span> and <span class="math inline">\(K_d\)</span> are the proportional, integral and derivative gains <span class="citation" data-cites="astrom2021"><a href="#ref-astrom2021" role="doc-biblioref">[4, Ch. 11]</a></span>.</p>
+</div>
+</section>
+</section>
+<section id="sec-analise" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-analise"><span class="header-section-number">3</span> Analysis</h2>
+<section id="steady-state-error" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="steady-state-error"><span class="header-section-number">3.1</span> Steady-state error</h3>
+<p>The first candidate is the proportional controller, with <span class="math inline">\(K_i = K_d = 0\)</span>. The final value theorem shows why it is not enough.</p>
+<div id="thm-valor-final" class="theorem">
+<p><span class="theorem-title"><strong>Theorem 1 (Final value theorem)</strong></span> If all poles of <span class="math inline">\(sE(s)\)</span> lie in the open left half-plane, then</p>
+<p><span class="math display">\[
+\lim_{t \to \infty} e(t) = \lim_{s \to 0} s\, E(s).
+\]</span></p>
+</div>
+<p>In the loop of <a href="#fig-diagrama" class="quarto-xref">Figure&nbsp;2</a>, without saturation, the error is <span class="math inline">\(E(s) = R(s) / (1 + C(s) P(s))\)</span>. For a unit step reference, <span class="math inline">\(R(s) = 1/s\)</span>, and the theorem gives:</p>
+<p><span id="eq-erro-regime"><span class="math display">\[
+e_\infty = \frac{1}{1 + C(0)\, P(0)}.
+\tag{5}\]</span></span></p>
+<div class="proof">
+<p><span class="proof-title"><em>Proof</em>. </span>With <span class="math inline">\(R(s) = 1/s\)</span>, <span class="math inline">\(sE(s) = 1/(1 + C(s)P(s))\)</span>. If the closed loop is stable, the poles of <span class="math inline">\(sE(s)\)</span> are in the left half-plane, and the limit as <span class="math inline">\(s \to 0\)</span> is obtained by substituting <span class="math inline">\(s = 0\)</span>, which leads to <a href="#eq-erro-regime" class="quarto-xref">Eq.&nbsp;5</a>. When <span class="math inline">\(C(s)\)</span> contains an integrator, <span class="math inline">\(C(0) \to \infty\)</span> and the error goes to zero.</p>
+</div>
+<div id="erro-p" class="cell" data-execution_count="4">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>Kp_only <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>e_inf_P <span class="op">=</span> <span class="dv">1</span> <span class="op">/</span> (<span class="dv">1</span> <span class="op">+</span> Kp_only <span class="op">*</span> dc_gain)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Steady-state error with Kp = </span><span class="sc">{</span>Kp_only<span class="sc">}</span><span class="ss">: </span><span class="sc">{</span>e_inf_P<span class="sc">:.3f}</span><span class="ss"> rad/s (</span><span class="sc">{</span><span class="dv">100</span> <span class="op">*</span> e_inf_P<span class="sc">:.1f}</span><span class="ss">%)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Steady-state error with Kp = 100: 0.091 rad/s (9.1%)</code></pre>
+</div>
+</div>
+<p>With <span class="math inline">\(K_p = 100\)</span>, the steady-state error is 9.1%, far above the 1% requirement. Increasing <span class="math inline">\(K_p\)</span> reduces the error, but it also reduces damping. The integral term fixes the steady state without relying on a high gain, and the derivative term restores the lost damping. The gains used from here on, <span class="math inline">\(K_p = 100\)</span>, <span class="math inline">\(K_i = 200\)</span> and <span class="math inline">\(K_d = 10\)</span>, are those of the design in <span class="citation" data-cites="ctms"><a href="#ref-ctms" role="doc-biblioref">[1]</a></span>.</p>
+</section>
+<section id="poles-and-margins" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="poles-and-margins"><span class="header-section-number">3.2</span> Poles and margins</h3>
+<div id="ganhos" class="cell" data-execution_count="5">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>gains <span class="op">=</span> {<span class="st">"P"</span>: (<span class="dv">100</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="st">"PI"</span>: (<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">0</span>), <span class="st">"PID"</span>: (<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">10</span>)}</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>loops <span class="op">=</span> {name: ct.feedback(pid(<span class="op">*</span>g) <span class="op">*</span> P, <span class="dv">1</span>) <span class="cf">for</span> name, g <span class="kw">in</span> gains.items()}</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>L_pid <span class="op">=</span> pid(<span class="op">*</span>gains[<span class="st">"PID"</span>]) <span class="op">*</span> P</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>gm, pm, wcg, wcp <span class="op">=</span> ct.margin(L_pid)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"PID phase margin: </span><span class="sc">{</span>pm<span class="sc">:.1f}</span><span class="ss"> degrees at </span><span class="sc">{</span>wcp<span class="sc">:.2f}</span><span class="ss"> rad/s"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>PID phase margin: 94.6 degrees at 19.04 rad/s</code></pre>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">Closed-loop poles</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">Frequency response</a></li></ul>
+<div class="tab-content">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div id="cell-fig-polos" class="cell" data-execution_count="6">
+<div class="cell-output cell-output-display">
+<div id="fig-polos" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-polos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="en_files/figure-html/fig-polos-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;3: Closed-loop poles for the three controllers. The PID moves all poles onto the real axis, which removes the oscillation."><img src="en_files/figure-html/fig-polos-output-1.png" width="662" height="317" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-polos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Closed-loop poles for the three controllers. The PID moves all poles onto the real axis, which removes the oscillation.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div id="cell-fig-bode" class="cell" data-execution_count="7">
+<div class="cell-output cell-output-display">
+<div id="fig-bode" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-bode-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="en_files/figure-html/fig-bode-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;4: Bode diagram of the open loop L(s) = C(s)P(s) with the PID controller. The dashed line marks the gain crossover frequency."><img src="en_files/figure-html/fig-bode-output-1.png" width="662" height="410" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bode-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Bode diagram of the open loop L(s) = C(s)P(s) with the PID controller. The dashed line marks the gain crossover frequency.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<p>The proportional and PI controllers leave a pair of complex poles with an imaginary part close to 13 rad/s, the source of the overshoot (<a href="#fig-polos" class="quarto-xref">Figure&nbsp;3</a>). The PID places all three poles on the real axis and has a phase margin of 94.6 degrees (<a href="#fig-bode" class="quarto-xref">Figure&nbsp;4</a>), a wide margin for model uncertainty.</p>
+</section>
+</section>
+<section id="sec-simulacao" class="level2 page-columns page-full" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-simulacao"><span class="header-section-number">4</span> Simulation</h2>
+<section id="step-response" class="level3" data-number="4.1">
+<h3 data-number="4.1" class="anchored" data-anchor-id="step-response"><span class="header-section-number">4.1</span> Step response</h3>
+<p>The <code>control</code> library <span class="citation" data-cites="fuller2021"><a href="#ref-fuller2021" role="doc-biblioref">[5]</a></span> closes the loop and simulates the three transfer functions. <a href="#tbl-metricas" class="quarto-xref">Table&nbsp;3</a> summarizes the performance and <a href="#fig-comparacao" class="quarto-xref">Figure&nbsp;5</a> shows the responses.</p>
+<div class="cell" data-execution_count="8">
+<div id="tbl-metricas" class="cell quarto-float quarto-figure quarto-figure-center anchored" data-execution_count="8">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-metricas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Closed-loop performance without saturation, computed from the continuous unit step response.
+</figcaption>
+<div aria-describedby="tbl-metricas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display cell-output-markdown" data-execution_count="8">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+<col style="width: 20%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: left;">Controller</th>
+<th style="text-align: right;">Overshoot</th>
+<th style="text-align: right;">Settling (2%)</th>
+<th style="text-align: right;">Rise (10% to 90%)</th>
+<th style="text-align: right;">Steady-state error</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">P</td>
+<td style="text-align: right;">13.6%</td>
+<td style="text-align: right;">3.00 s</td>
+<td style="text-align: right;">0.11 s</td>
+<td style="text-align: right;">9.1%</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">PI</td>
+<td style="text-align: right;">30.5%</td>
+<td style="text-align: right;">0.78 s</td>
+<td style="text-align: right;">0.10 s</td>
+<td style="text-align: right;">0.0%</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">PID</td>
+<td style="text-align: right;">1.0%</td>
+<td style="text-align: right;">0.26 s</td>
+<td style="text-align: right;">0.13 s</td>
+<td style="text-align: right;">0.0%</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+<div id="cell-fig-comparacao" class="cell" data-execution_count="9">
+<div class="cell-output cell-output-display">
+<div id="fig-comparacao" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-comparacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="en_files/figure-html/fig-comparacao-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;5: Response to a 1 rad/s reference step with the P, PI and PID controllers, without a voltage limit. The gray band marks ±2% of the reference."><img src="en_files/figure-html/fig-comparacao-output-1.png" width="662" height="336" class="figure-img"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-comparacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Response to a 1 rad/s reference step with the P, PI and PID controllers, without a voltage limit. The gray band marks ±2% of the reference.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The PID meets every requirement in <a href="#tbl-requisitos" class="quarto-xref">Table&nbsp;1</a> except one that the continuous simulation cannot see: voltage. To see that problem, the controller has to be simulated the way it would be implemented on a microcontroller.</p>
+</section>
+<section id="discrete-implementation" class="level3" data-number="4.2">
+<h3 data-number="4.2" class="anchored" data-anchor-id="discrete-implementation"><span class="header-section-number">4.2</span> Discrete implementation</h3>
+<p>A real controller computes <span class="math inline">\(u\)</span> at discrete instants, with sampling period <span class="math inline">\(T_s\)</span>. The simulation below runs the PID at 1 kHz and integrates the motor (<a href="#eq-eletrica" class="quarto-xref">Eq.&nbsp;1</a> and <a href="#eq-mecanica" class="quarto-xref">Eq.&nbsp;2</a>) with fourth-order Runge-Kutta between samples.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true" href="">Control loop</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false" href="">Simulated cases</a></li></ul>
+<div class="tab-content">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
+<div id="sim-discreta" class="cell" data-execution_count="10">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="annotated-cell-10"><pre class="sourceCode python code-annotation-code code-with-copy code-annotated"><code class="sourceCode python"><span id="annotated-cell-10-1"><a href="#annotated-cell-10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> f(x, V):</span>
+<span id="annotated-cell-10-2"><a href="#annotated-cell-10-2" aria-hidden="true" tabindex="-1"></a>    w, i <span class="op">=</span> x</span>
+<span id="annotated-cell-10-3"><a href="#annotated-cell-10-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> np.array([(K <span class="op">*</span> i <span class="op">-</span> b <span class="op">*</span> w) <span class="op">/</span> J, (V <span class="op">-</span> R <span class="op">*</span> i <span class="op">-</span> K <span class="op">*</span> w) <span class="op">/</span> L])</span>
+<span id="annotated-cell-10-4"><a href="#annotated-cell-10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="annotated-cell-10-5"><a href="#annotated-cell-10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> simulate(Kp, Ki, Kd, Vmax<span class="op">=</span>np.inf, anti_windup<span class="op">=</span><span class="va">True</span>, derivative<span class="op">=</span><span class="st">"measurement"</span>,</span>
+<span id="annotated-cell-10-6"><a href="#annotated-cell-10-6" aria-hidden="true" tabindex="-1"></a>             Ts<span class="op">=</span><span class="fl">1e-3</span>, t_final<span class="op">=</span><span class="fl">3.0</span>, ref<span class="op">=</span><span class="fl">1.0</span>):</span>
+<span id="annotated-cell-10-7"><a href="#annotated-cell-10-7" aria-hidden="true" tabindex="-1"></a>    n <span class="op">=</span> <span class="bu">int</span>(<span class="bu">round</span>(t_final <span class="op">/</span> Ts))</span>
+<span id="annotated-cell-10-8"><a href="#annotated-cell-10-8" aria-hidden="true" tabindex="-1"></a>    x <span class="op">=</span> np.zeros(<span class="dv">2</span>)                       <span class="co"># state [ω, i]</span></span>
+<span id="annotated-cell-10-9"><a href="#annotated-cell-10-9" aria-hidden="true" tabindex="-1"></a>    integral, w_prev, e_prev <span class="op">=</span> <span class="fl">0.0</span>, <span class="fl">0.0</span>, <span class="fl">0.0</span></span>
+<span id="annotated-cell-10-10"><a href="#annotated-cell-10-10" aria-hidden="true" tabindex="-1"></a>    t <span class="op">=</span> np.arange(n <span class="op">+</span> <span class="dv">1</span>) <span class="op">*</span> Ts</span>
+<span id="annotated-cell-10-11"><a href="#annotated-cell-10-11" aria-hidden="true" tabindex="-1"></a>    W, U <span class="op">=</span> np.zeros(n <span class="op">+</span> <span class="dv">1</span>), np.zeros(n <span class="op">+</span> <span class="dv">1</span>)</span>
+<span id="annotated-cell-10-12"><a href="#annotated-cell-10-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> k <span class="kw">in</span> <span class="bu">range</span>(n):</span>
+<span id="annotated-cell-10-13"><a href="#annotated-cell-10-13" aria-hidden="true" tabindex="-1"></a>        w <span class="op">=</span> x[<span class="dv">0</span>]</span>
+<span id="annotated-cell-10-14"><a href="#annotated-cell-10-14" aria-hidden="true" tabindex="-1"></a>        e <span class="op">=</span> ref <span class="op">-</span> w</span>
+<span id="annotated-cell-10-15"><a href="#annotated-cell-10-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> derivative <span class="op">==</span> <span class="st">"measurement"</span>:</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="1" onclick="event.preventDefault();">1</a><span id="annotated-cell-10-16" class="code-annotation-target"><a href="#annotated-cell-10-16" aria-hidden="true" tabindex="-1"></a>            D <span class="op">=</span> <span class="op">-</span>Kd <span class="op">*</span> (w <span class="op">-</span> w_prev) <span class="op">/</span> Ts</span>
+<span id="annotated-cell-10-17"><a href="#annotated-cell-10-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="annotated-cell-10-18"><a href="#annotated-cell-10-18" aria-hidden="true" tabindex="-1"></a>            D <span class="op">=</span> Kd <span class="op">*</span> (e <span class="op">-</span> e_prev) <span class="op">/</span> Ts</span>
+<span id="annotated-cell-10-19"><a href="#annotated-cell-10-19" aria-hidden="true" tabindex="-1"></a>        u_free <span class="op">=</span> Kp <span class="op">*</span> e <span class="op">+</span> integral <span class="op">+</span> D</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="2" onclick="event.preventDefault();">2</a><span id="annotated-cell-10-20" class="code-annotation-target"><a href="#annotated-cell-10-20" aria-hidden="true" tabindex="-1"></a>        u <span class="op">=</span> np.clip(u_free, <span class="op">-</span>Vmax, Vmax)</span>
+<span id="annotated-cell-10-21"><a href="#annotated-cell-10-21" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="kw">not</span> anti_windup <span class="kw">or</span> u <span class="op">==</span> u_free:</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="3" onclick="event.preventDefault();">3</a><span id="annotated-cell-10-22" class="code-annotation-target"><a href="#annotated-cell-10-22" aria-hidden="true" tabindex="-1"></a>            integral <span class="op">+=</span> Ki <span class="op">*</span> e <span class="op">*</span> Ts</span>
+<span id="annotated-cell-10-23"><a href="#annotated-cell-10-23" aria-hidden="true" tabindex="-1"></a>        w_prev, e_prev <span class="op">=</span> w, e</span>
+<span id="annotated-cell-10-24"><a href="#annotated-cell-10-24" aria-hidden="true" tabindex="-1"></a>        k1 <span class="op">=</span> f(x, u)<span class="op">;</span> k2 <span class="op">=</span> f(x <span class="op">+</span> Ts <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k1, u)</span>
+<span id="annotated-cell-10-25"><a href="#annotated-cell-10-25" aria-hidden="true" tabindex="-1"></a>        k3 <span class="op">=</span> f(x <span class="op">+</span> Ts <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k2, u)<span class="op">;</span> k4 <span class="op">=</span> f(x <span class="op">+</span> Ts <span class="op">*</span> k3, u)</span>
+<a class="code-annotation-anchor" data-target-cell="annotated-cell-10" data-target-annotation="4" onclick="event.preventDefault();">4</a><span id="annotated-cell-10-26" class="code-annotation-target"><a href="#annotated-cell-10-26" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> x <span class="op">+</span> Ts <span class="op">/</span> <span class="dv">6</span> <span class="op">*</span> (k1 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k2 <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k3 <span class="op">+</span> k4)</span>
+<span id="annotated-cell-10-27"><a href="#annotated-cell-10-27" aria-hidden="true" tabindex="-1"></a>        W[k <span class="op">+</span> <span class="dv">1</span>], U[k] <span class="op">=</span> x[<span class="dv">0</span>], u</span>
+<span id="annotated-cell-10-28"><a href="#annotated-cell-10-28" aria-hidden="true" tabindex="-1"></a>    U[<span class="op">-</span><span class="dv">1</span>] <span class="op">=</span> U[<span class="op">-</span><span class="dv">2</span>]</span>
+<span id="annotated-cell-10-29"><a href="#annotated-cell-10-29" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> t, W, U</span><div class="code-annotation-gutter-bg"></div><div class="code-annotation-gutter"></div></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-annotation">
+<dl class="code-annotation-container-grid">
+<dt data-target-cell="annotated-cell-10" data-target-annotation="1">1</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="16" data-code-annotation="1">Derivative of the measurement, not of the error. Both are equal for a constant reference, but the derivative of the error produces an impulse when the reference changes as a step.</span>
+</dd>
+<dt data-target-cell="annotated-cell-10" data-target-annotation="2">2</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="20" data-code-annotation="2">Saturation: the supply cannot deliver more than <code>Vmax</code>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-10" data-target-annotation="3">3</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="22" data-code-annotation="3">Anti-windup by conditional integration: the integrator only accumulates while the actuator is not saturated <span class="citation" data-cites="astrom2006"><a href="#ref-astrom2006" role="doc-biblioref">[6, Ch. 3]</a></span>.</span>
+</dd>
+<dt data-target-cell="annotated-cell-10" data-target-annotation="4">4</dt>
+<dd>
+<span data-code-cell="annotated-cell-10" data-code-lines="26" data-code-annotation="4">One fourth-order Runge-Kutta step with the voltage held constant over the sampling period, as a digital-to-analog converter with a zero-order hold does.</span>
+</dd>
+</dl>
+</div>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div id="casos" class="cell" data-execution_count="11">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>cases <span class="op">=</span> {</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"error derivative, no limit"</span>:          <span class="bu">dict</span>(derivative<span class="op">=</span><span class="st">"error"</span>),</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">"measurement derivative, no limit"</span>:    <span class="bu">dict</span>(),</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">"12 V, no anti-windup"</span>:                <span class="bu">dict</span>(Vmax<span class="op">=</span><span class="dv">12</span>, anti_windup<span class="op">=</span><span class="va">False</span>, t_final<span class="op">=</span><span class="fl">4.0</span>),</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">"12 V, with anti-windup"</span>:              <span class="bu">dict</span>(Vmax<span class="op">=</span><span class="dv">12</span>, anti_windup<span class="op">=</span><span class="va">True</span>, t_final<span class="op">=</span><span class="fl">4.0</span>),</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>sims <span class="op">=</span> {name: simulate(<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">10</span>, <span class="op">**</span>cfg) <span class="cf">for</span> name, cfg <span class="kw">in</span> cases.items()}</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name, (t, W, U) <span class="kw">in</span> sims.items():</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    os_, ts, _, ef <span class="op">=</span> metrics(t, W)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">:34s}</span><span class="ss">  overshoot </span><span class="sc">{</span>os_<span class="sc">:5.1f}</span><span class="ss">%  settling </span><span class="sc">{</span>ts<span class="sc">:4.2f}</span><span class="ss"> s  peak voltage </span><span class="sc">{</span>np<span class="sc">.</span><span class="bu">abs</span>(U)<span class="sc">.</span><span class="bu">max</span>()<span class="sc">:8.1f}</span><span class="ss"> V"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>error derivative, no limit          overshoot   1.0%  settling 0.26 s  peak voltage  10100.0 V
+measurement derivative, no limit    overshoot  11.6%  settling 1.35 s  peak voltage    100.0 V
+12 V, no anti-windup                overshoot  19.4%  settling 3.85 s  peak voltage     12.0 V
+12 V, with anti-windup              overshoot   0.0%  settling 1.24 s  peak voltage     12.0 V</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Warning</span>The voltage peak of the ideal PID
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>With the derivative computed on the error, the reference step produces a term <span class="math inline">\(K_d \cdot 1 / T_s\)</span> in the first sampling period, and the controller asks for 10,100 V. With the derivative on the measurement, the peak drops to 100 V, which is just the proportional term <span class="math inline">\(K_p \cdot 1\)</span>, but the overshoot rises to 11.6%, because the loop loses the zero that the derivative term placed in the reference path. Neither fits a 12 V supply.</p>
+</div>
+</div>
+</section>
+<section id="sec-saturacao" class="level3 page-columns page-full" data-number="4.3">
+<h3 data-number="4.3" class="anchored" data-anchor-id="sec-saturacao"><span class="header-section-number">4.3</span> Saturation and windup</h3>
+<p>With the supply limited to 12 V, the motor receives full voltage during the rise and the error takes longer to fall. Meanwhile, the integrator keeps adding up an error that the actuator cannot correct. When the speed finally reaches the reference, the integrator holds a much larger value than needed, and the speed overshoots. This effect is called integrator <em>windup</em>.</p>
+<div id="fig-windup" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-windup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<div class="quarto-layout-row page-full">
+<div class="cell-output cell-output-display quarto-layout-cell-subref quarto-layout-cell page-columns page-full" data-ref-parent="fig-windup" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-windup-1" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full">
+<figure class="quarto-float quarto-subfloat-fig figure page-columns page-full">
+<div aria-describedby="fig-windup-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<a href="en_files/figure-html/fig-windup-output-1.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figure&nbsp;6&nbsp;(a): Speed"><img src="en_files/figure-html/fig-windup-output-1.png" data-ref-parent="fig-windup" width="470" height="317" class="figure-img column-page-right"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-windup-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Speed
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display quarto-layout-cell-subref quarto-layout-cell page-columns page-full" data-ref-parent="fig-windup" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-windup-2" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full">
+<figure class="quarto-float quarto-subfloat-fig figure page-columns page-full">
+<div aria-describedby="fig-windup-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
+<a href="en_files/figure-html/fig-windup-output-2.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figure&nbsp;6&nbsp;(b): Armature voltage"><img src="en_files/figure-html/fig-windup-output-2.png" data-ref-parent="fig-windup" width="470" height="317" class="figure-img column-page-right"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-windup-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Armature voltage
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-windup-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Response with the voltage limited to 12 V. Without anti-windup, the integrator accumulates error during saturation and the speed overshoots the reference. With conditional integration, the response has no overshoot.
+</figcaption>
+</figure>
+</div>
+<p>Without anti-windup, the overshoot reaches 19.4% and the speed only settles at 3.85 s. With conditional integration, the overshoot is 0.0% and the response settles at 1.24 s. This is the only simulated case that meets every requirement in <a href="#tbl-requisitos" class="quarto-xref">Table&nbsp;1</a>.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Other anti-windup schemes
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Conditional integration is the simplest. Another common option is <em>back-calculation</em>, which feeds the difference between the saturated <span class="math inline">\(u\)</span> and the free <span class="math inline">\(u\)</span> back into the integrator through a gain <span class="math inline">\(K_{aw}\)</span>, discharging the integrator continuously instead of freezing it <span class="citation" data-cites="astrom2006"><a href="#ref-astrom2006" role="doc-biblioref">[6, Ch. 3]</a></span>. In controllers written in velocity (incremental) form, saturation limits the increment itself and the problem practically disappears.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="interactive-simulator" class="level3 page-columns page-full" data-number="4.4">
+<h3 data-number="4.4" class="anchored" data-anchor-id="interactive-simulator"><span class="header-section-number">4.4</span> Interactive simulator</h3>
+<p>The simulator below runs the same discrete loop from <a href="#sec-simulacao" class="quarto-xref">Section&nbsp;4</a> in the browser. Try setting <span class="math inline">\(K_d\)</span> to zero, turning off anti-windup with the 12 V supply, or switching from the measurement derivative to the error derivative.</p>
+<div class="figura-interativa column-page-right">
+<div class="cell">
+<details class="code-fold hidden">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb10" data-startfrom="433" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 432;"><span id="cb10-433"><a href="#cb10-433" aria-hidden="true" tabindex="-1"></a>viewof Kp <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">0</span><span class="op">,</span> <span class="dv">300</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">100</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Proportional gain Kp"</span>})</span>
+<span id="cb10-434"><a href="#cb10-434" aria-hidden="true" tabindex="-1"></a>viewof Ki <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">0</span><span class="op">,</span> <span class="dv">600</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">200</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">5</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Integral gain Ki"</span>})</span>
+<span id="cb10-435"><a href="#cb10-435" aria-hidden="true" tabindex="-1"></a>viewof Kd <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">0</span><span class="op">,</span> <span class="dv">30</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">10</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="fl">0.5</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Derivative gain Kd"</span>})</span>
+<span id="cb10-436"><a href="#cb10-436" aria-hidden="true" tabindex="-1"></a>viewof Vmax <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">range</span>([<span class="dv">4</span><span class="op">,</span> <span class="dv">48</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="dv">12</span><span class="op">,</span> <span class="dt">step</span><span class="op">:</span> <span class="dv">1</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Supply limit [V]"</span>})</span>
+<span id="cb10-437"><a href="#cb10-437" aria-hidden="true" tabindex="-1"></a>viewof options <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">checkbox</span>([<span class="st">"Limit voltage"</span><span class="op">,</span> <span class="st">"Anti-windup"</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> [<span class="st">"Limit voltage"</span><span class="op">,</span> <span class="st">"Anti-windup"</span>]<span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Options"</span>})</span>
+<span id="cb10-438"><a href="#cb10-438" aria-hidden="true" tabindex="-1"></a>viewof derivative <span class="op">=</span> Inputs<span class="op">.</span><span class="fu">radio</span>([<span class="st">"measurement"</span><span class="op">,</span> <span class="st">"error"</span>]<span class="op">,</span> {<span class="dt">value</span><span class="op">:</span> <span class="st">"measurement"</span><span class="op">,</span> <span class="dt">label</span><span class="op">:</span> <span class="st">"Derivative of"</span>})</span>
+<span id="cb10-439"><a href="#cb10-439" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-440"><a href="#cb10-440" aria-hidden="true" tabindex="-1"></a>sim <span class="op">=</span> {</span>
+<span id="cb10-441"><a href="#cb10-441" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> J <span class="op">=</span> <span class="fl">0.01</span><span class="op">,</span> b <span class="op">=</span> <span class="fl">0.1</span><span class="op">,</span> K <span class="op">=</span> <span class="fl">0.01</span><span class="op">,</span> R <span class="op">=</span> <span class="fl">1.0</span><span class="op">,</span> L <span class="op">=</span> <span class="fl">0.5</span><span class="op">;</span></span>
+<span id="cb10-442"><a href="#cb10-442" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> Ts <span class="op">=</span> <span class="fl">1e-3</span><span class="op">,</span> n <span class="op">=</span> <span class="dv">3000</span><span class="op">,</span> ref <span class="op">=</span> <span class="fl">1.0</span><span class="op">;</span></span>
+<span id="cb10-443"><a href="#cb10-443" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> limit <span class="op">=</span> options<span class="op">.</span><span class="fu">includes</span>(<span class="st">"Limit voltage"</span>)<span class="op">,</span> aw <span class="op">=</span> options<span class="op">.</span><span class="fu">includes</span>(<span class="st">"Anti-windup"</span>)<span class="op">;</span></span>
+<span id="cb10-444"><a href="#cb10-444" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> f <span class="op">=</span> (w<span class="op">,</span> i<span class="op">,</span> V) <span class="kw">=&gt;</span> [(K <span class="op">*</span> i <span class="op">-</span> b <span class="op">*</span> w) <span class="op">/</span> J<span class="op">,</span> (V <span class="op">-</span> R <span class="op">*</span> i <span class="op">-</span> K <span class="op">*</span> w) <span class="op">/</span> L]<span class="op">;</span></span>
+<span id="cb10-445"><a href="#cb10-445" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> w <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> integral <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> wPrev <span class="op">=</span> <span class="dv">0</span><span class="op">,</span> ePrev <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb10-446"><a href="#cb10-446" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> points <span class="op">=</span> []<span class="op">;</span></span>
+<span id="cb10-447"><a href="#cb10-447" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (<span class="kw">let</span> k <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> k <span class="op">&lt;=</span> n<span class="op">;</span> k<span class="op">++</span>) {</span>
+<span id="cb10-448"><a href="#cb10-448" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> e <span class="op">=</span> ref <span class="op">-</span> w<span class="op">;</span></span>
+<span id="cb10-449"><a href="#cb10-449" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> D <span class="op">=</span> derivative <span class="op">===</span> <span class="st">"measurement"</span> <span class="op">?</span> <span class="op">-</span>Kd <span class="op">*</span> (w <span class="op">-</span> wPrev) <span class="op">/</span> Ts <span class="op">:</span> Kd <span class="op">*</span> (e <span class="op">-</span> ePrev) <span class="op">/</span> Ts<span class="op">;</span></span>
+<span id="cb10-450"><a href="#cb10-450" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> free <span class="op">=</span> Kp <span class="op">*</span> e <span class="op">+</span> integral <span class="op">+</span> D<span class="op">;</span></span>
+<span id="cb10-451"><a href="#cb10-451" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> u <span class="op">=</span> limit <span class="op">?</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">-</span>Vmax<span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(Vmax<span class="op">,</span> free)) <span class="op">:</span> free<span class="op">;</span></span>
+<span id="cb10-452"><a href="#cb10-452" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="op">!</span>aw <span class="op">||</span> u <span class="op">===</span> free) integral <span class="op">+=</span> Ki <span class="op">*</span> e <span class="op">*</span> Ts<span class="op">;</span></span>
+<span id="cb10-453"><a href="#cb10-453" aria-hidden="true" tabindex="-1"></a>    wPrev <span class="op">=</span> w<span class="op">;</span> ePrev <span class="op">=</span> e<span class="op">;</span></span>
+<span id="cb10-454"><a href="#cb10-454" aria-hidden="true" tabindex="-1"></a>    points<span class="op">.</span><span class="fu">push</span>({<span class="dt">t</span><span class="op">:</span> k <span class="op">*</span> Ts<span class="op">,</span> w<span class="op">,</span> u})<span class="op">;</span></span>
+<span id="cb10-455"><a href="#cb10-455" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> k1 <span class="op">=</span> <span class="fu">f</span>(w<span class="op">,</span> i<span class="op">,</span> u)<span class="op">;</span></span>
+<span id="cb10-456"><a href="#cb10-456" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> k2 <span class="op">=</span> <span class="fu">f</span>(w <span class="op">+</span> Ts <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k1[<span class="dv">0</span>]<span class="op">,</span> i <span class="op">+</span> Ts <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k1[<span class="dv">1</span>]<span class="op">,</span> u)<span class="op">;</span></span>
+<span id="cb10-457"><a href="#cb10-457" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> k3 <span class="op">=</span> <span class="fu">f</span>(w <span class="op">+</span> Ts <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k2[<span class="dv">0</span>]<span class="op">,</span> i <span class="op">+</span> Ts <span class="op">/</span> <span class="dv">2</span> <span class="op">*</span> k2[<span class="dv">1</span>]<span class="op">,</span> u)<span class="op">;</span></span>
+<span id="cb10-458"><a href="#cb10-458" aria-hidden="true" tabindex="-1"></a>    <span class="kw">const</span> k4 <span class="op">=</span> <span class="fu">f</span>(w <span class="op">+</span> Ts <span class="op">*</span> k3[<span class="dv">0</span>]<span class="op">,</span> i <span class="op">+</span> Ts <span class="op">*</span> k3[<span class="dv">1</span>]<span class="op">,</span> u)<span class="op">;</span></span>
+<span id="cb10-459"><a href="#cb10-459" aria-hidden="true" tabindex="-1"></a>    w <span class="op">+=</span> Ts <span class="op">/</span> <span class="dv">6</span> <span class="op">*</span> (k1[<span class="dv">0</span>] <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k2[<span class="dv">0</span>] <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k3[<span class="dv">0</span>] <span class="op">+</span> k4[<span class="dv">0</span>])<span class="op">;</span></span>
+<span id="cb10-460"><a href="#cb10-460" aria-hidden="true" tabindex="-1"></a>    i <span class="op">+=</span> Ts <span class="op">/</span> <span class="dv">6</span> <span class="op">*</span> (k1[<span class="dv">1</span>] <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k2[<span class="dv">1</span>] <span class="op">+</span> <span class="dv">2</span> <span class="op">*</span> k3[<span class="dv">1</span>] <span class="op">+</span> k4[<span class="dv">1</span>])<span class="op">;</span></span>
+<span id="cb10-461"><a href="#cb10-461" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb10-462"><a href="#cb10-462" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> points<span class="op">;</span></span>
+<span id="cb10-463"><a href="#cb10-463" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-464"><a href="#cb10-464" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-465"><a href="#cb10-465" aria-hidden="true" tabindex="-1"></a>indicators <span class="op">=</span> {</span>
+<span id="cb10-466"><a href="#cb10-466" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> ws <span class="op">=</span> sim<span class="op">.</span><span class="fu">map</span>(p <span class="kw">=&gt;</span> p<span class="op">.</span><span class="at">w</span>)<span class="op">;</span></span>
+<span id="cb10-467"><a href="#cb10-467" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> os <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">0</span><span class="op">,</span> (<span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">...</span>ws) <span class="op">-</span> <span class="dv">1</span>) <span class="op">*</span> <span class="dv">100</span>)<span class="op">;</span></span>
+<span id="cb10-468"><a href="#cb10-468" aria-hidden="true" tabindex="-1"></a>  <span class="kw">let</span> last <span class="op">=</span> <span class="op">-</span><span class="dv">1</span><span class="op">;</span></span>
+<span id="cb10-469"><a href="#cb10-469" aria-hidden="true" tabindex="-1"></a>  sim<span class="op">.</span><span class="fu">forEach</span>((p<span class="op">,</span> k) <span class="kw">=&gt;</span> { <span class="cf">if</span> (<span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(p<span class="op">.</span><span class="at">w</span> <span class="op">-</span> <span class="dv">1</span>) <span class="op">&gt;</span> <span class="fl">0.02</span>) last <span class="op">=</span> k<span class="op">;</span> })<span class="op">;</span></span>
+<span id="cb10-470"><a href="#cb10-470" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> ts <span class="op">=</span> last <span class="op">&lt;</span> <span class="dv">0</span> <span class="op">?</span> <span class="dv">0</span> <span class="op">:</span> (last <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;</span> sim<span class="op">.</span><span class="at">length</span> <span class="op">?</span> sim[last <span class="op">+</span> <span class="dv">1</span>]<span class="op">.</span><span class="at">t</span> <span class="op">:</span> <span class="kw">NaN</span>)<span class="op">;</span></span>
+<span id="cb10-471"><a href="#cb10-471" aria-hidden="true" tabindex="-1"></a>  <span class="kw">const</span> peak <span class="op">=</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="op">...</span>sim<span class="op">.</span><span class="fu">map</span>(p <span class="kw">=&gt;</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">abs</span>(p<span class="op">.</span><span class="at">u</span>)))<span class="op">;</span></span>
+<span id="cb10-472"><a href="#cb10-472" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> {os<span class="op">,</span> ts<span class="op">,</span> peak<span class="op">,</span> <span class="dt">ok</span><span class="op">:</span> os <span class="op">&lt;</span> <span class="dv">5</span> <span class="op">&amp;&amp;</span> ts <span class="op">&lt;</span> <span class="dv">2</span> <span class="op">&amp;&amp;</span> peak <span class="op">&lt;=</span> <span class="fl">12.0001</span>}<span class="op">;</span></span>
+<span id="cb10-473"><a href="#cb10-473" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-474"><a href="#cb10-474" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-475"><a href="#cb10-475" aria-hidden="true" tabindex="-1"></a>fmt <span class="op">=</span> (x<span class="op">,</span> c <span class="op">=</span> <span class="dv">1</span>) <span class="kw">=&gt;</span> <span class="bu">Number</span><span class="op">.</span><span class="fu">isFinite</span>(x) <span class="op">?</span> x<span class="op">.</span><span class="fu">toFixed</span>(c) <span class="op">:</span> <span class="st">"more than 3"</span></span>
+<span id="cb10-476"><a href="#cb10-476" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-477"><a href="#cb10-477" aria-hidden="true" tabindex="-1"></a><span class="fu">html</span><span class="vs">`&lt;div class="resultado"&gt;Overshoot &lt;b&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(indicators<span class="op">.</span><span class="at">os</span>)<span class="sc">}</span><span class="vs">%&lt;/b&gt;. Settling in &lt;b&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(indicators<span class="op">.</span><span class="at">ts</span><span class="op">,</span> <span class="dv">2</span>)<span class="sc">}</span><span class="vs"> s&lt;/b&gt;. Peak voltage &lt;b&gt;</span><span class="sc">${</span><span class="fu">fmt</span>(indicators<span class="op">.</span><span class="at">peak</span><span class="op">,</span> <span class="dv">0</span>)<span class="sc">}</span><span class="vs"> V&lt;/b&gt;. </span><span class="sc">${</span>indicators<span class="op">.</span><span class="at">ok</span> <span class="op">?</span> <span class="st">"Meets the requirements."</span> <span class="op">:</span> <span class="st">"Does not meet all requirements."</span><span class="sc">}</span><span class="vs">&lt;/div&gt;`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-1" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-2" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-3" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-4" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-5" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-6" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-7" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-8" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-9" data-nodetype="declaration">
+
+</div>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<div id="ojs-cell-1-10" data-nodetype="expression">
+
+</div>
+</div>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold hidden">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code hidden" id="cb11" data-startfrom="484" data-source-offset="-0"><pre class="sourceCode js code-with-copy"><code class="sourceCode javascript" style="counter-reset: source-line 483;"><span id="cb11-484"><a href="#cb11-484" aria-hidden="true" tabindex="-1"></a>style <span class="op">=</span> ({<span class="dt">fontFamily</span><span class="op">:</span> <span class="st">"-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"</span><span class="op">,</span> <span class="dt">fontSize</span><span class="op">:</span> <span class="st">"13px"</span><span class="op">,</span> <span class="dt">background</span><span class="op">:</span> <span class="st">"transparent"</span>})</span>
+<span id="cb11-485"><a href="#cb11-485" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-486"><a href="#cb11-486" aria-hidden="true" tabindex="-1"></a><span class="fu">html</span><span class="vs">`</span><span class="sc">${</span>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb11-487"><a href="#cb11-487" aria-hidden="true" tabindex="-1"></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">920</span><span class="op">,</span> <span class="dt">height</span><span class="op">:</span> <span class="dv">300</span><span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span> <span class="dt">style</span><span class="op">:</span> style<span class="op">,</span></span>
+<span id="cb11-488"><a href="#cb11-488" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="kw">null</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">3</span>]}<span class="op">,</span></span>
+<span id="cb11-489"><a href="#cb11-489" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Speed ω [rad/s]"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="fl">1.4</span><span class="op">,</span> d3<span class="op">.</span><span class="fu">max</span>(sim<span class="op">,</span> p <span class="kw">=&gt;</span> p<span class="op">.</span><span class="at">w</span>) <span class="op">*</span> <span class="fl">1.05</span>)]}<span class="op">,</span></span>
+<span id="cb11-490"><a href="#cb11-490" aria-hidden="true" tabindex="-1"></a>  <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb11-491"><a href="#cb11-491" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb11-492"><a href="#cb11-492" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">rect</span>([{}]<span class="op">,</span> {<span class="dt">x1</span><span class="op">:</span> <span class="dv">0</span><span class="op">,</span> <span class="dt">x2</span><span class="op">:</span> <span class="dv">3</span><span class="op">,</span> <span class="dt">y1</span><span class="op">:</span> <span class="fl">0.98</span><span class="op">,</span> <span class="dt">y2</span><span class="op">:</span> <span class="fl">1.02</span><span class="op">,</span> <span class="dt">fill</span><span class="op">:</span> <span class="st">"#888"</span><span class="op">,</span> <span class="dt">fillOpacity</span><span class="op">:</span> <span class="fl">0.15</span>})<span class="op">,</span></span>
+<span id="cb11-493"><a href="#cb11-493" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">ruleY</span>([<span class="dv">1</span>]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> <span class="st">"currentColor"</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"2,3"</span>})<span class="op">,</span></span>
+<span id="cb11-494"><a href="#cb11-494" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(sim<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"t"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"w"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"currentColor"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="fl">2.5</span>})</span>
+<span id="cb11-495"><a href="#cb11-495" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb11-496"><a href="#cb11-496" aria-hidden="true" tabindex="-1"></a>})<span class="sc">}${</span>Plot<span class="op">.</span><span class="fu">plot</span>({</span>
+<span id="cb11-497"><a href="#cb11-497" aria-hidden="true" tabindex="-1"></a>  <span class="dt">width</span><span class="op">:</span> <span class="dv">920</span><span class="op">,</span> <span class="dt">height</span><span class="op">:</span> <span class="dv">220</span><span class="op">,</span> <span class="dt">marginLeft</span><span class="op">:</span> <span class="dv">50</span><span class="op">,</span> <span class="dt">style</span><span class="op">:</span> style<span class="op">,</span></span>
+<span id="cb11-498"><a href="#cb11-498" aria-hidden="true" tabindex="-1"></a>  <span class="dt">x</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Time [s]"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="dv">0</span><span class="op">,</span> <span class="dv">3</span>]}<span class="op">,</span></span>
+<span id="cb11-499"><a href="#cb11-499" aria-hidden="true" tabindex="-1"></a>  <span class="dt">y</span><span class="op">:</span> {<span class="dt">label</span><span class="op">:</span> <span class="st">"Voltage [V]"</span><span class="op">,</span> <span class="dt">domain</span><span class="op">:</span> [<span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="op">-</span><span class="dv">2</span><span class="op">,</span> d3<span class="op">.</span><span class="fu">min</span>(sim<span class="op">,</span> p <span class="kw">=&gt;</span> p<span class="op">.</span><span class="at">u</span>))<span class="op">,</span> <span class="bu">Math</span><span class="op">.</span><span class="fu">min</span>(<span class="bu">Math</span><span class="op">.</span><span class="fu">max</span>(<span class="dv">14</span><span class="op">,</span> Vmax <span class="op">*</span> <span class="fl">1.15</span>)<span class="op">,</span> d3<span class="op">.</span><span class="fu">max</span>(sim<span class="op">,</span> p <span class="kw">=&gt;</span> p<span class="op">.</span><span class="at">u</span>) <span class="op">*</span> <span class="fl">1.05</span> <span class="op">+</span> <span class="dv">2</span>)]<span class="op">,</span> <span class="dt">clamp</span><span class="op">:</span> <span class="kw">true</span>}<span class="op">,</span></span>
+<span id="cb11-500"><a href="#cb11-500" aria-hidden="true" tabindex="-1"></a>  <span class="dt">grid</span><span class="op">:</span> <span class="kw">true</span><span class="op">,</span></span>
+<span id="cb11-501"><a href="#cb11-501" aria-hidden="true" tabindex="-1"></a>  <span class="dt">marks</span><span class="op">:</span> [</span>
+<span id="cb11-502"><a href="#cb11-502" aria-hidden="true" tabindex="-1"></a>    options<span class="op">.</span><span class="fu">includes</span>(<span class="st">"Limit voltage"</span>) <span class="op">?</span> Plot<span class="op">.</span><span class="fu">ruleY</span>([Vmax<span class="op">,</span> <span class="op">-</span>Vmax]<span class="op">,</span> {<span class="dt">stroke</span><span class="op">:</span> <span class="st">"#888"</span><span class="op">,</span> <span class="dt">strokeDasharray</span><span class="op">:</span> <span class="st">"4,3"</span>}) <span class="op">:</span> <span class="kw">null</span><span class="op">,</span></span>
+<span id="cb11-503"><a href="#cb11-503" aria-hidden="true" tabindex="-1"></a>    Plot<span class="op">.</span><span class="fu">line</span>(sim<span class="op">,</span> {<span class="dt">x</span><span class="op">:</span> <span class="st">"t"</span><span class="op">,</span> <span class="dt">y</span><span class="op">:</span> <span class="st">"u"</span><span class="op">,</span> <span class="dt">stroke</span><span class="op">:</span> <span class="st">"#e8933a"</span><span class="op">,</span> <span class="dt">strokeWidth</span><span class="op">:</span> <span class="dv">2</span><span class="op">,</span> <span class="dt">clip</span><span class="op">:</span> <span class="kw">true</span>})</span>
+<span id="cb11-504"><a href="#cb11-504" aria-hidden="true" tabindex="-1"></a>  ]</span>
+<span id="cb11-505"><a href="#cb11-505" aria-hidden="true" tabindex="-1"></a>})<span class="sc">}</span><span class="vs">`</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="fig-interativa" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-interativa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output cell-output-display">
+<div id="fig-interativa-1" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-interativa-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-2-1" data-nodetype="declaration">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-interativa-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a)
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-interativa-2" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-interativa-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div id="ojs-cell-2-2" data-nodetype="expression">
+
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-interativa-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b)
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-interativa-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: Simulation of the discrete loop computed in the browser. Top: speed with the ±2% band around the reference. Bottom: armature voltage, with the supply limit dashed when active.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-validacao" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-validacao"><span class="header-section-number">5</span> Validation</h2>
+<p>Without bench data, the only validation possible here is internal: checking that the hand-written discrete simulation reproduces the response of the continuous transfer function computed by the <code>control</code> library. The two implementations are independent; if they agree, the loop in <a href="#sec-simulacao" class="quarto-xref">Section&nbsp;4</a> has no sign or unit errors.</p>
+<div id="cell-fig-validacao" class="cell" data-execution_count="14">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>t_d, W_d, _ <span class="op">=</span> sims[<span class="st">"error derivative, no limit"</span>]</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>W_c <span class="op">=</span> ct.step_response(loops[<span class="st">"PID"</span>], T<span class="op">=</span>t_d)[<span class="dv">1</span>]</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>diff <span class="op">=</span> W_d <span class="op">-</span> W_c</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>diff_max <span class="op">=</span> np.<span class="bu">abs</span>(diff).<span class="bu">max</span>()</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Largest difference: </span><span class="sc">{</span>diff_max<span class="sc">:.2e}</span><span class="ss"> rad/s"</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>fig, ax <span class="op">=</span> plt.subplots(figsize<span class="op">=</span>(<span class="dv">7</span>, <span class="fl">2.6</span>))</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>ax.plot(t_d, <span class="fl">1e3</span> <span class="op">*</span> diff, color<span class="op">=</span>GREEN, lw<span class="op">=</span><span class="fl">1.5</span>)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>ax.axhline(<span class="dv">0</span>, color<span class="op">=</span>GRAY, lw<span class="op">=</span><span class="fl">0.8</span>)</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>ax.set_xlabel(<span class="st">"Time [s]"</span>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>ax.set_ylabel(<span class="st">"Difference [mrad/s]"</span>)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>ax.set_xlim(<span class="dv">0</span>, <span class="dv">3</span>)</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>ax.grid(<span class="va">True</span>, alpha<span class="op">=</span><span class="fl">0.3</span>)</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>fig.tight_layout()</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Largest difference: 9.72e-03 rad/s</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div id="fig-validacao" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-validacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="en_files/figure-html/fig-validacao-output-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figure&nbsp;8: Difference between the discrete simulation (error derivative, no voltage limit, 1 kHz) and the continuous PID response computed by the control library."><img src="en_files/figure-html/fig-validacao-output-2.png" class="quarto-figure quarto-figure-center figure-img" width="649" height="240"></a>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-validacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;8: Difference between the discrete simulation (error derivative, no voltage limit, 1 kHz) and the continuous PID response computed by the control library.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>The largest difference is 9.7 mrad/s, or 0.97% of the reference, concentrated at the start of the response, where the discrete derivative poorly approximates the impulse of the continuous derivative term. Reducing <span class="math inline">\(T_s\)</span> reduces this difference in the same proportion, as expected from a first-order discretization.</p>
+<div class="callout callout-style-default callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>What this validation does not cover
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>It confirms that the code implements the model, not that the model describes a real motor. That would require measuring the speed of a motor with an encoder, applying voltage steps and fitting <span class="math inline">\(J\)</span>, <span class="math inline">\(b\)</span>, <span class="math inline">\(K\)</span>, <span class="math inline">\(R\)</span> and <span class="math inline">\(L\)</span> to the data, as in fitting the time constant of a first-order system.</p>
+</div>
+</div>
+</section>
+<section id="sec-limitacoes" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="sec-limitacoes"><span class="header-section-number">6</span> Limitations</h2>
+<ol type="1">
+<li><strong>Reference parameters.</strong> The values in <a href="#tbl-parametros" class="quarto-xref">Table&nbsp;2</a> come from a tutorial, not from a measured motor. Real small motors usually have much lower inductance, which moves the electrical pole further out and reduces the plant to first order.</li>
+<li><strong>Viscous friction only.</strong> The model ignores Coulomb friction and the drive’s dead zone, which create a low-speed error that the integrator corrects only slowly.</li>
+<li><strong>Ideal sensor.</strong> The speed measurement has no noise or quantization. With a real encoder, the derivative term amplifies noise, and the usual practice is to filter it with a pole at <span class="math inline">\(N/K_d\)</span>, with <span class="math inline">\(N\)</span> between 5 and 20 <span class="citation" data-cites="astrom2021"><a href="#ref-astrom2021" role="doc-biblioref">[4, Ch. 11]</a></span>.</li>
+<li><strong>Constant load.</strong> There is no torque disturbance. The integrator also rejects constant load disturbances, but the transient of that rejection was not evaluated.</li>
+<li><strong>Computation delay.</strong> The simulation applies <span class="math inline">\(u\)</span> at the same instant it measures <span class="math inline">\(\omega\)</span>. A microcontroller introduces a delay of up to one period, irrelevant at 1 kHz for this plant, but not for faster loops.</li>
+</ol>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body" data-entry-spacing="0" role="list">
+<div id="ref-ctms" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[1] </div><div class="csl-right-inline">B. Messner and D. Tilbury, <span>“Control tutorials for <span>MATLAB</span> and <span>Simulink</span>: <span>DC</span> motor speed.”</span> University of Michigan. Available: <a href="https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&amp;section=SystemModeling">https://ctms.engin.umich.edu/CTMS/index.php?example=MotorSpeed&amp;section=SystemModeling</a></div>
+</div>
+<div id="ref-ogata2010" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[2] </div><div class="csl-right-inline">K. Ogata, <em>Engenharia de controle moderno</em>, 5th ed. São Paulo: Pearson Prentice Hall, 2010.</div>
+</div>
+<div id="ref-franklin2019" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[3] </div><div class="csl-right-inline">G. F. Franklin, J. D. Powell, and A. Emami-Naeini, <em>Feedback control of dynamic systems</em>, 8th ed. New York: Pearson, 2019.</div>
+</div>
+<div id="ref-astrom2021" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[4] </div><div class="csl-right-inline">K. J. Åström and R. M. Murray, <em>Feedback systems: An introduction for scientists and engineers</em>, 2nd ed. Princeton: Princeton University Press, 2021.</div>
+</div>
+<div id="ref-fuller2021" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[5] </div><div class="csl-right-inline">S. Fuller, B. Greiner, J. Moore, R. Murray, R. van Paassen, and R. Yorke, <span>“The <span>Python</span> control systems library (<span class="nocase">python-control</span>),”</span> in <em>Proceedings</em>, Austin, 2021.</div>
+</div>
+<div id="ref-astrom2006" class="csl-entry" role="listitem">
+<div class="csl-left-margin">[6] </div><div class="csl-right-inline">K. J. Åström and T. Hägglund, <em>Advanced PID control</em>. Research Triangle Park: ISA, 2006.</div>
+</div>
+</div>
+</section>
+
+
+
+<div id="quarto-appendix" class="default"><section id="execution-environment" class="level2 appendix unnumbered"><h2 class="anchored quarto-appendix-heading">Execution environment</h2><div class="quarto-appendix-contents">
+
+<p>The results in this post were generated with the versions below.</p>
+<div id="versoes" class="cell" data-execution_count="15">
+<details open="" class="code-fold">
+<summary>Code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> sys, scipy, matplotlib</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"Python </span><span class="sc">{</span>sys<span class="sc">.</span>version<span class="sc">.</span>split()[<span class="dv">0</span>]<span class="sc">}</span><span class="ss">, numpy </span><span class="sc">{</span>np<span class="sc">.</span>__version__<span class="sc">}</span><span class="ss">, scipy </span><span class="sc">{</span>scipy<span class="sc">.</span>__version__<span class="sc">}</span><span class="ss">, "</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>      <span class="ss">f"matplotlib </span><span class="sc">{</span>matplotlib<span class="sc">.</span>__version__<span class="sc">}</span><span class="ss">, control </span><span class="sc">{</span>ct<span class="sc">.</span>__version__<span class="sc">}</span><span class="ss">"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>Python 3.10.13, numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9, control 0.10.2</code></pre>
+</div>
+</div>
+
+
+</div></section><section class="quarto-appendix-contents" id="quarto-citation"><h2 class="anchored quarto-appendix-heading">Citation</h2><div><div class="quarto-appendix-secondary-label">For attribution, please cite this work as:</div><div id="ref-rosa2026" class="csl-entry quarto-appendix-citeas" role="listitem">
+<div class="">P.
+H. Rosa, <span>“PID speed control of a DC motor,”</span> Under Control.
+[Online]. Available: <a href="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/en.html">https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/en.html</a></div>
+</div></div></section></div></main> <!-- /main -->
+<script>
+// Seletor de idioma e menu em inglês.
+// O Quarto tem um único menu para o site todo. Nas páginas com lang="en",
+// este script troca os rótulos e os links do menu para a versão em inglês.
+// Em qualquer página, o item EN/PT aponta para a tradução quando a página tem
+// um link .uc-traducao, e para a página inicial do outro idioma quando não tem.
+document.addEventListener("DOMContentLoaded", () => {
+  const ingles = document.documentElement.lang.startsWith("en");
+  const meta = document.querySelector('meta[name="quarto:offset"]');
+  const raiz = new URL(meta ? meta.content : "./", window.location.href);
+  const url = (caminho) => new URL(caminho, raiz).href;
+  // O Quarto encurta ".../index.html" para ".../" nos links; compara sem isso.
+  const norma = (href) => href.split(/[?#]/)[0].replace(/index\.html$/, "");
+  const links = Array.from(document.querySelectorAll(".navbar a"));
+  const acha = (caminho) => links.filter((a) => norma(a.href) === norma(url(caminho)));
+
+  const traducao = document.querySelector("a.uc-traducao");
+  const destino = traducao ? traducao.href : url(ingles ? "index.html" : "en/index.html");
+
+  // O item EN/PT é guardado antes das trocas abaixo, que mudam os outros links.
+  const seletores = acha("en/index.html").filter((a) => !a.classList.contains("navbar-brand"));
+  for (const a of seletores) {
+    a.href = destino;
+    a.classList.remove("active");
+    a.setAttribute("hreflang", ingles ? "pt-BR" : "en");
+    a.setAttribute("aria-label", ingles ? "Versão em português" : "English version");
+    const texto = a.querySelector(".menu-text");
+    if (texto) texto.textContent = ingles ? "PT" : "EN";
+  }
+  if (!ingles) return;
+
+  const troca = (de, para, rotulo) => {
+    for (const a of acha(de)) {
+      if (seletores.includes(a)) continue;
+      a.href = url(para);
+      const texto = a.querySelector(".menu-text");
+      if (rotulo && texto) texto.textContent = rotulo;
+    }
+  };
+  troca("index.html", "en/index.html", "Posts");
+  troca("projetos.html", "projetos.html", "Projects");
+  troca("about.html", "en/about.html", "About");
+  troca("index.xml", "en/index.xml");
+
+  // Item ativo do menu e rodapé.
+  for (const a of links) {
+    if (seletores.includes(a)) continue;
+    const ativo = norma(a.href) === norma(window.location.href);
+    if (a.classList.contains("nav-link")) a.classList.toggle("active", ativo);
+  }
+  for (const el of document.querySelectorAll(".nav-footer-right p")) {
+    el.innerHTML = el.innerHTML.replace("Feito com", "Made with");
+  }
+});
+</script>
+<script type="ojs-module-contents">
+eyJjb250ZW50cyI6W3sibWV0aG9kTmFtZSI6ImludGVycHJldCIsImNlbGxOYW1lIjoib2pzLWNlbGwtMSIsImlubGluZSI6ZmFsc2UsInNvdXJjZSI6InZpZXdvZiBLcCA9IElucHV0cy5yYW5nZShbMCwgMzAwXSwge3ZhbHVlOiAxMDAsIHN0ZXA6IDEsIGxhYmVsOiBcIlByb3BvcnRpb25hbCBnYWluIEtwXCJ9KVxudmlld29mIEtpID0gSW5wdXRzLnJhbmdlKFswLCA2MDBdLCB7dmFsdWU6IDIwMCwgc3RlcDogNSwgbGFiZWw6IFwiSW50ZWdyYWwgZ2FpbiBLaVwifSlcbnZpZXdvZiBLZCA9IElucHV0cy5yYW5nZShbMCwgMzBdLCB7dmFsdWU6IDEwLCBzdGVwOiAwLjUsIGxhYmVsOiBcIkRlcml2YXRpdmUgZ2FpbiBLZFwifSlcbnZpZXdvZiBWbWF4ID0gSW5wdXRzLnJhbmdlKFs0LCA0OF0sIHt2YWx1ZTogMTIsIHN0ZXA6IDEsIGxhYmVsOiBcIlN1cHBseSBsaW1pdCBbVl1cIn0pXG52aWV3b2Ygb3B0aW9ucyA9IElucHV0cy5jaGVja2JveChbXCJMaW1pdCB2b2x0YWdlXCIsIFwiQW50aS13aW5kdXBcIl0sIHt2YWx1ZTogW1wiTGltaXQgdm9sdGFnZVwiLCBcIkFudGktd2luZHVwXCJdLCBsYWJlbDogXCJPcHRpb25zXCJ9KVxudmlld29mIGRlcml2YXRpdmUgPSBJbnB1dHMucmFkaW8oW1wibWVhc3VyZW1lbnRcIiwgXCJlcnJvclwiXSwge3ZhbHVlOiBcIm1lYXN1cmVtZW50XCIsIGxhYmVsOiBcIkRlcml2YXRpdmUgb2ZcIn0pXG5cbnNpbSA9IHtcbiAgY29uc3QgSiA9IDAuMDEsIGIgPSAwLjEsIEsgPSAwLjAxLCBSID0gMS4wLCBMID0gMC41O1xuICBjb25zdCBUcyA9IDFlLTMsIG4gPSAzMDAwLCByZWYgPSAxLjA7XG4gIGNvbnN0IGxpbWl0ID0gb3B0aW9ucy5pbmNsdWRlcyhcIkxpbWl0IHZvbHRhZ2VcIiksIGF3ID0gb3B0aW9ucy5pbmNsdWRlcyhcIkFudGktd2luZHVwXCIpO1xuICBjb25zdCBmID0gKHcsIGksIFYpID0+IFsoSyAqIGkgLSBiICogdykgLyBKLCAoViAtIFIgKiBpIC0gSyAqIHcpIC8gTF07XG4gIGxldCB3ID0gMCwgaSA9IDAsIGludGVncmFsID0gMCwgd1ByZXYgPSAwLCBlUHJldiA9IDA7XG4gIGNvbnN0IHBvaW50cyA9IFtdO1xuICBmb3IgKGxldCBrID0gMDsgayA8PSBuOyBrKyspIHtcbiAgICBjb25zdCBlID0gcmVmIC0gdztcbiAgICBjb25zdCBEID0gZGVyaXZhdGl2ZSA9PT0gXCJtZWFzdXJlbWVudFwiID8gLUtkICogKHcgLSB3UHJldikgLyBUcyA6IEtkICogKGUgLSBlUHJldikgLyBUcztcbiAgICBjb25zdCBmcmVlID0gS3AgKiBlICsgaW50ZWdyYWwgKyBEO1xuICAgIGNvbnN0IHUgPSBsaW1pdCA/IE1hdGgubWF4KC1WbWF4LCBNYXRoLm1pbihWbWF4LCBmcmVlKSkgOiBmcmVlO1xuICAgIGlmICghYXcgfHwgdSA9PT0gZnJlZSkgaW50ZWdyYWwgKz0gS2kgKiBlICogVHM7XG4gICAgd1ByZXYgPSB3OyBlUHJldiA9IGU7XG4gICAgcG9pbnRzLnB1c2goe3Q6IGsgKiBUcywgdywgdX0pO1xuICAgIGNvbnN0IGsxID0gZih3LCBpLCB1KTtcbiAgICBjb25zdCBrMiA9IGYodyArIFRzIC8gMiAqIGsxWzBdLCBpICsgVHMgLyAyICogazFbMV0sIHUpO1xuICAgIGNvbnN0IGszID0gZih3ICsgVHMgLyAyICogazJbMF0sIGkgKyBUcyAvIDIgKiBrMlsxXSwgdSk7XG4gICAgY29uc3QgazQgPSBmKHcgKyBUcyAqIGszWzBdLCBpICsgVHMgKiBrM1sxXSwgdSk7XG4gICAgdyArPSBUcyAvIDYgKiAoazFbMF0gKyAyICogazJbMF0gKyAyICogazNbMF0gKyBrNFswXSk7XG4gICAgaSArPSBUcyAvIDYgKiAoazFbMV0gKyAyICogazJbMV0gKyAyICogazNbMV0gKyBrNFsxXSk7XG4gIH1cbiAgcmV0dXJuIHBvaW50cztcbn1cblxuaW5kaWNhdG9ycyA9IHtcbiAgY29uc3Qgd3MgPSBzaW0ubWFwKHAgPT4gcC53KTtcbiAgY29uc3Qgb3MgPSBNYXRoLm1heCgwLCAoTWF0aC5tYXgoLi4ud3MpIC0gMSkgKiAxMDApO1xuICBsZXQgbGFzdCA9IC0xO1xuICBzaW0uZm9yRWFjaCgocCwgaykgPT4geyBpZiAoTWF0aC5hYnMocC53IC0gMSkgPiAwLjAyKSBsYXN0ID0gazsgfSk7XG4gIGNvbnN0IHRzID0gbGFzdCA8IDAgPyAwIDogKGxhc3QgKyAxIDwgc2ltLmxlbmd0aCA/IHNpbVtsYXN0ICsgMV0udCA6IE5hTik7XG4gIGNvbnN0IHBlYWsgPSBNYXRoLm1heCguLi5zaW0ubWFwKHAgPT4gTWF0aC5hYnMocC51KSkpO1xuICByZXR1cm4ge29zLCB0cywgcGVhaywgb2s6IG9zIDwgNSAmJiB0cyA8IDIgJiYgcGVhayA8PSAxMi4wMDAxfTtcbn1cblxuZm10ID0gKHgsIGMgPSAxKSA9PiBOdW1iZXIuaXNGaW5pdGUoeCkgPyB4LnRvRml4ZWQoYykgOiBcIm1vcmUgdGhhbiAzXCJcblxuaHRtbGA8ZGl2IGNsYXNzPVwicmVzdWx0YWRvXCI+T3ZlcnNob290IDxiPiR7Zm10KGluZGljYXRvcnMub3MpfSU8L2I+LiBTZXR0bGluZyBpbiA8Yj4ke2ZtdChpbmRpY2F0b3JzLnRzLCAyKX0gczwvYj4uIFBlYWsgdm9sdGFnZSA8Yj4ke2ZtdChpbmRpY2F0b3JzLnBlYWssIDApfSBWPC9iPi4gJHtpbmRpY2F0b3JzLm9rID8gXCJNZWV0cyB0aGUgcmVxdWlyZW1lbnRzLlwiIDogXCJEb2VzIG5vdCBtZWV0IGFsbCByZXF1aXJlbWVudHMuXCJ9PC9kaXY+YFxuIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0IiwiY2VsbE5hbWUiOiJvanMtY2VsbC0yIiwiaW5saW5lIjpmYWxzZSwic291cmNlIjoic3R5bGUgPSAoe2ZvbnRGYW1pbHk6IFwiLWFwcGxlLXN5c3RlbSwgQmxpbmtNYWNTeXN0ZW1Gb250LCBTZWdvZSBVSSwgUm9ib3RvLCBzYW5zLXNlcmlmXCIsIGZvbnRTaXplOiBcIjEzcHhcIiwgYmFja2dyb3VuZDogXCJ0cmFuc3BhcmVudFwifSlcblxuaHRtbGAke1Bsb3QucGxvdCh7XG4gIHdpZHRoOiA5MjAsIGhlaWdodDogMzAwLCBtYXJnaW5MZWZ0OiA1MCwgc3R5bGU6IHN0eWxlLFxuICB4OiB7bGFiZWw6IG51bGwsIGRvbWFpbjogWzAsIDNdfSxcbiAgeToge2xhYmVsOiBcIlNwZWVkIM+JIFtyYWQvc11cIiwgZG9tYWluOiBbMCwgTWF0aC5tYXgoMS40LCBkMy5tYXgoc2ltLCBwID0+IHAudykgKiAxLjA1KV19LFxuICBncmlkOiB0cnVlLFxuICBtYXJrczogW1xuICAgIFBsb3QucmVjdChbe31dLCB7eDE6IDAsIHgyOiAzLCB5MTogMC45OCwgeTI6IDEuMDIsIGZpbGw6IFwiIzg4OFwiLCBmaWxsT3BhY2l0eTogMC4xNX0pLFxuICAgIFBsb3QucnVsZVkoWzFdLCB7c3Ryb2tlOiBcImN1cnJlbnRDb2xvclwiLCBzdHJva2VEYXNoYXJyYXk6IFwiMiwzXCJ9KSxcbiAgICBQbG90LmxpbmUoc2ltLCB7eDogXCJ0XCIsIHk6IFwid1wiLCBzdHJva2U6IFwiY3VycmVudENvbG9yXCIsIHN0cm9rZVdpZHRoOiAyLjV9KVxuICBdXG59KX0ke1Bsb3QucGxvdCh7XG4gIHdpZHRoOiA5MjAsIGhlaWdodDogMjIwLCBtYXJnaW5MZWZ0OiA1MCwgc3R5bGU6IHN0eWxlLFxuICB4OiB7bGFiZWw6IFwiVGltZSBbc11cIiwgZG9tYWluOiBbMCwgM119LFxuICB5OiB7bGFiZWw6IFwiVm9sdGFnZSBbVl1cIiwgZG9tYWluOiBbTWF0aC5taW4oLTIsIGQzLm1pbihzaW0sIHAgPT4gcC51KSksIE1hdGgubWluKE1hdGgubWF4KDE0LCBWbWF4ICogMS4xNSksIGQzLm1heChzaW0sIHAgPT4gcC51KSAqIDEuMDUgKyAyKV0sIGNsYW1wOiB0cnVlfSxcbiAgZ3JpZDogdHJ1ZSxcbiAgbWFya3M6IFtcbiAgICBvcHRpb25zLmluY2x1ZGVzKFwiTGltaXQgdm9sdGFnZVwiKSA/IFBsb3QucnVsZVkoW1ZtYXgsIC1WbWF4XSwge3N0cm9rZTogXCIjODg4XCIsIHN0cm9rZURhc2hhcnJheTogXCI0LDNcIn0pIDogbnVsbCxcbiAgICBQbG90LmxpbmUoc2ltLCB7eDogXCJ0XCIsIHk6IFwidVwiLCBzdHJva2U6IFwiI2U4OTMzYVwiLCBzdHJva2VXaWR0aDogMiwgY2xpcDogdHJ1ZX0pXG4gIF1cbn0pfWBcbiJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnS3AnKSJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnS2knKSJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnS2QnKSJ9LHsibWV0aG9kTmFtZSI6ImludGVycHJldFF1aWV0Iiwic291cmNlIjoic2hpbnlJbnB1dCgnVm1heCcpIn0seyJtZXRob2ROYW1lIjoiaW50ZXJwcmV0UXVpZXQiLCJzb3VyY2UiOiJzaGlueUlucHV0KCdvcHRpb25zJykifSx7Im1ldGhvZE5hbWUiOiJpbnRlcnByZXRRdWlldCIsInNvdXJjZSI6InNoaW55SW5wdXQoJ2Rlcml2YXRpdmUnKSJ9XX0=
+</script>
+<script type="module">
+if (window.location.protocol === "file:") { alert("The OJS runtime does not work with file:// URLs. Please use a web server to view this document."); }
+window._ojs.paths.runtimeToDoc = "../../posts/controle-pid-de-velocidade-de-um-motor-cc";
+window._ojs.paths.runtimeToRoot = "../..";
+window._ojs.paths.docToRoot = "../..";
+window._ojs.selfContained = false;
+window._ojs.runtime.interpretFromScriptTags();
+</script>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/paulohenriquerosa\.github\.io\/under-control\/");
+      const newWindowLabel = "(opens in a new tab)";
+      const newWindowNoteId = "quarto-ext-newwindow-label";
+      // Links reference one hidden label through aria-describedby, so the
+      // announcement never changes their accessible name.
+      var describeNewWindow = (link) => {
+        if (!window.document.getElementById(newWindowNoteId)) {
+          var newWindowNote = window.document.createElement("span");
+          newWindowNote.id = newWindowNoteId;
+          newWindowNote.hidden = true;
+          newWindowNote.textContent = newWindowLabel;
+          window.document.body.appendChild(newWindowNote);
+        }
+        var describedBy = (link.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+        if (!describedBy.includes(newWindowNoteId)) {
+          describedBy.push(newWindowNoteId);
+          link.setAttribute("aria-describedby", describedBy.join(" "));
+        }
+      }
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+            // target, if specified
+            link.setAttribute("target", "_blank");
+            if (link.getAttribute("rel") === null) {
+              link.setAttribute("rel", "noopener");
+            }
+            describeNewWindow(link);
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Under Control. Paulo Henrique Rosa.</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+<p>Feito com <a href="https://quarto.org">Quarto</a>.</p>
+</div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+<script src="../../site_libs/quarto-html/zenscroll-min.js"></script>
+</body></html>

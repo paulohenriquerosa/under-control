@@ -7,5 +7,11 @@
       "/posts/convolucao-2d/index.html",
       "/posts/integracao-rk4/index.html"
     ]
+  },
+  {
+    "listing": "/en/index.html",
+    "items": [
+      "/posts/controle-pid-de-velocidade-de-um-motor-cc/en.html"
+    ]
   }
 ]
