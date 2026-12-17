@@ -1,8 +1,15 @@
-# options specified here will apply to all posts in this folder
-
-# freeze computational output
-# (see https://quarto.org/docs/projects/code-execution.html#freeze)
+# Opções aplicadas a todos os posts desta pasta.
+author:
+  - name:
+      given: "Paulo Henrique"
+      family: "Rosa"
+    affiliation: "Universidade de Brasília (UnB)"
 freeze: auto
-
-# Enable banner style title blocks
 title-block-banner: false
+number-sections: true
+# Bloco "Citação" no fim de cada post e metadados para o Google Scholar.
+citation:
+  type: post-weblog
+  container-title: "Under Control"
+google-scholar: true
+appendix-cite-as: display

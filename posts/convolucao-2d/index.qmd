@@ -1,9 +1,13 @@
 ---
 title: "Processamento de Sinais Geoespaciais: Convolução 2D em Rust para Sensoriamento Remoto Massivo"
 description: "Implementação matemática baseada em B.P. Lathi para imagens de satélite. Foco em otimização de cache, alocação zero e processamento determinístico para arrays massivos."
-author: "Principal Software Engineer"
 date: "2026-06-24"
+categories: [sinais-e-sistemas, lathi, convolucao]
 image: "cover.png"
+# Saída congelada: o código depende de bibliotecas ou dados fora do requirements.txt.
+freeze: true
+# Texto antigo começa em ###; sem numeração para não aparecer 0.1, 0.2.
+number-sections: false
 ---
 
 Neste artigo, exploramos a formulação clássica de processamento de sinais digitais (DSP) estabelecida por B.P. Lathi, expandida para o domínio bidimensional espacial. A convolução discreta 2D entre um sinal $f[m, n]$ e um kernel $h[m, n]$ é dada por:

@@ -1,0 +1,36 @@
+/*-- scss:defaults --*/
+
+$body-bg: #15171a !default;
+$body-color: #d4d6da !default;
+$primary: #7db8e0 !default;
+$link-color: $body-color !default;
+$code-color: #f0a6c8 !default;
+$code-bg: #1d2024 !default;
+$navbar-bg: #0f2e3d !default;
+$navbar-fg: rgba(255, 255, 255, 0.8) !default;
+
+/*-- scss:rules --*/
+
+:root {
+  --uc-rule: rgba(255, 255, 255, 0.12);
+  --uc-muted: rgba(255, 255, 255, 0.62);
+  --uc-faint: rgba(255, 255, 255, 0.5);
+  --uc-link-line: rgba(255, 255, 255, 0.4);
+  --uc-box-bg: rgba(255, 255, 255, 0.04);
+  --uc-accent: #7db8e0;
+}
+
+#title-block-header .title,
+#title-block-header .description {
+  color: #ffffff;
+}
+
+.distill-list .tag {
+  background: #1d4a60;
+  border-color: #2b6280;
+}
+
+#quarto-appendix.default .appendix-heading,
+#quarto-appendix.default h2 {
+  color: rgba(255, 255, 255, 0.7);
+}

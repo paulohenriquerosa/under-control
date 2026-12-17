@@ -1,8 +1,11 @@
 ---
 title: "Otimização Estocástica e Controle de Ponto Flutuante em Trading de Alta Frequência"
 description: "Aplicação de variáveis complexas e mitigação de erros de precisão (IEEE 754) em Rust para pipelines quantitativos de precificação de portfólio."
-author: "Principal Software Engineer"
 date: "2026-06-25"
+categories: [desenvolvimento-de-software, rust, ponto-flutuante]
+draft: true
+# Texto antigo começa em ###; sem numeração para não aparecer 0.1, 0.2.
+number-sections: false
 ---
 
 Neste artigo, discutimos a engenharia de sistemas de baixa latência aplicados a finanças quantitativas, focando especificamente no controle de precisão e na mitigação de erros de arredondamento em operações estocásticas massivas.

@@ -1,9 +1,37 @@
 ---
-title: "Sobre Mim"
+title: "Sobre"
+toc: false
 ---
 
-# CORE Lab
+## O blog
 
-Este é o laboratório técnico estrito de um Engenheiro de Software Principal. O espaço é dedicado à documentação de arquiteturas de sistemas de base, processamento estocástico e algoritmos de alta performance. 
+O Under Control reúne o que estudo na graduação em Engenharia Mecatrônica (Controle e Automação) e no desenvolvimento de software. Cada post liga teoria a uma aplicação: modelo matemático, análise, simulação em Python, validação com dados e limitações.
 
-O escopo de pesquisa e implementação abrange desde pipelines de GeoDataScience para sensoriamento remoto massivo até modelos quantitativos para precificação e trading. O objetivo é unificar inferência de IA (visão computacional/modelos embarcados) e infraestruturas escaláveis em Rust, Python e Node.js. A ênfase analítica permanece sobre restrições físicas da máquina, localidade de cache, precisão de ponto flutuante e determinismo de execução.
+As categorias seguem a convenção disciplina, livro e tema. Por exemplo, um post sobre transformada de Laplace estudada no Lathi recebe `sinais-e-sistemas`, `lathi` e `laplace`.
+
+## Autor
+
+Paulo Henrique Rosa, estudante de Engenharia Mecatrônica (Controle e Automação) na UnB e desenvolvedor de software.
+
+<!-- TODO: escrever uma apresentação curta (o que estuda agora, interesses, o que faz como desenvolvedor). -->
+
+**TODO:** apresentação pessoal.
+
+## Interesses
+
+<!-- TODO: listar áreas de interesse (ex.: controle, sistemas embarcados, robótica, software). -->
+
+**TODO:** áreas de interesse.
+
+## Contato
+
+- GitHub: [paulohenriquerosa](https://github.com/paulohenriquerosa)
+- LinkedIn: [paulo-henrique-rosa](https://www.linkedin.com/in/paulo-henrique-rosa/)
+
+<!-- TODO: confirmar os links acima e adicionar e-mail de contato, se quiser. -->
+
+## Sobre o conteúdo
+
+Os posts são notas de estudo. Podem conter erros: correções e sugestões são bem-vindas por issue no [repositório do blog](https://github.com/paulohenriquerosa/under-control).
+
+<!-- TODO: definir licença do conteúdo e do código (ex.: CC BY 4.0 para textos, MIT para código). -->

@@ -1,0 +1,139 @@
+---
+title: "O Impacto do Balanceamento de Dados na Classificação de Solo e Árvore Usando Deep Learning"
+description: "Como o balanceamento de dados pode ajudar a melhorar a classificação de solo e árvore usando deep learning."
+date: "2026-07-10"
+categories: [aprendizado-de-maquina, deep-learning, balanceamento-de-dados]
+image: "cover.png"
+# Saída congelada: o código depende de bibliotecas ou dados fora do requirements.txt.
+freeze: true
+---
+
+# Introdução
+No desenvolvimento de sistemas baseados em Inteligência Artificial, destacam-se duas
+filosofias: a abordagem centrada em modelos (_Model-Centric_) e a centrada em dados (_Data-Centric_).
+Enquanto a visão tradicional focada em modelos busca otimizar a arquitetura das redes neurais e seus hiperparâmetros, 
+a abordagem centrada em dados prioriza a qualidade, a consistência e o equilíbrio do ecossistema de dados utilizado no treinamento.
+
+Neste artigo adotamos a filosofia _Data-Centric_ e exploramos o impacto do balanceamento de dados na classificação de solo e árvores usando _Deep Learning_. A partir
+de um cenário inicial de desbalanceamento severo entre as classes, documentamos como a engenharia de dados pode
+ser mais eficaz para o desempenho final do modelo do que a modificação de sua arquitetura computacional.
+
+# Preparação dos Dados
+
+O conjunto de dados (_dataset_) utilizado neste estudo é composto por um total de 6.720 imagens digitais, divididas entre as classes
+de solo e vegetação (árvores). Cada amostra possui dimensões estandardizadas de $50 \times 50$ píxeis e três canais de cor no padrão
+RGB (Red, Green, Blue).
+
+No pipeline de pré-processamento, as imagens foram submetidas a uma etapa de normalização de intensidade luminosa. Este processo
+consistiu na divisão dos valores originais de cada píxel (que variam de 0 a 255) pelo fator $255.0$. Essa operação reescala os dados
+numéricos para o intervalo de $[0,1]$, uma prática fundamental em _Deep Learning_ para estabilizar o cálculo dos gradientes e acelerar 
+a convergência do algoritmo durante o treinamento da rede neural.
+
+
+# Análise Exploratória de Dados
+
+Antes de submeter os dados ao treinamento da rede neural, realizou-se uma análise exploratória para mapear a distribuição
+de frequência das classes como mostrado na @fig-distribuicao-inicial.
+O bjetivo principal desta etapa é identificar o nível de desbalanceamento do _dataset_ original, uma vez que distribuições
+altamente assimétricas tendem a enviesar o classificador, forçando-o a priorizar a classe majoritária.
+
+
+```{python}
+
+#| label: fig-distribuicao-inicial
+#| fig-cap: "Distribuição inicial das classes de Solo e Árvore no dataset desbalanceado."
+#| echo: false
+#| cache: true
+
+import os
+import cv2
+import numpy as np
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from concurrent.futures import ThreadPoolExecutor
+
+path = "/Users/paulohenrique/Google Drive/My Drive/Colab Notebooks/IAGeo/modules/module 4/Tree_X_Soil/Data"
+
+# Filtra apenas arquivos válidos de imagem
+n = [f for f in os.listdir(path) if f.endswith(".png") or f.endswith(".jpg")]
+n.sort()
+
+# Função auxiliar para processar uma única imagem em paralelo (I/O Bound)
+def processar_imagem(img_name):
+    classe = img_name.split("_")[1].split(".")[0]
+    if "(1)" in classe:
+        classe = classe.replace(" (1)", "")
+        
+    new_path = os.path.join(path, img_name)
+    img = cv2.imread(new_path)
+    
+    if img is not None:
+        return img, classe
+    return None
+
+X_raw = []
+Y_list = []
+
+# Carregamento paralelo utilizando múltiplos núcleos da CPU do MacBook
+with ThreadPoolExecutor() as executor:
+    resultados = list(executor.map(processar_imagem, n))
+
+for res in resultados:
+    if res is not None:
+        X_raw.append(res[0])
+        Y_list.append(res[1])
+
+# Vetorização: Convertendo para arrays NumPy e aplicando normalização otimizada
+X = np.array(X_raw, dtype=np.float32) / 255.0
+Y = np.array(Y_list)
+
+# Criando o gráfico de distribuição de classes para visualização no artigo
+df_classes = pd.DataFrame(Y, columns=['Classe'])
+
+plt.figure(figsize=(9, 5))
+plt.style.use("fivethirtyeight")
+ax = sns.countplot(x='Classe', data=df_classes, palette='viridis', hue='Classe', legend=False)
+
+# Adiciona os rótulos de contagem acima de cada barra
+for p in ax.patches:
+    ax.annotate(f'{int(p.get_height())}', (p.get_x() + p.get_width() / 2., p.get_height()),
+                ha='center', va='center', xytext=(0, 8), textcoords='offset points', fontsize=11)
+
+plt.title('Distribuição das Classes')
+plt.xlabel('Classe')
+plt.ylabel('Amostras')
+plt.tight_layout()
+plt.show()
+
+```
+
+
+
+Como pode ser observado na @fig-distribuicao-inicial, a distribuição das classes apresenta uma assimétria significativa. Esse desbalanceamento
+severo funciona como o cenário base do nosso experimento, onde testaremos primeiro o comportamento do modelo sob esta assimetria (Experimento 1)
+e, posteriormente aplicaremos a mitigação _Data-Centric_ para equalizar as proporções (Experimento 2).
+
+
+# Arquitetura do Modelo
+
+
+# Trainamento e Avaliação
+
+
+
+# Lidando com Imbalanceados de Classes
+
+
+
+# Trainamento e Avaliação de Dados Balanceados
+
+
+
+# Comparando Modelos
+
+
+# Visualizando Resultados
+
+
+# Conclusão

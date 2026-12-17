@@ -1,0 +1,8 @@
+# Perfil para revisar rascunhos: quarto preview --profile rascunhos
+# Os posts com draft: true aparecem normalmente e a saída vai para outra pasta,
+# sem afetar o site publicado.
+project:
+  output-dir: _site-rascunhos
+
+website:
+  draft-mode: visible

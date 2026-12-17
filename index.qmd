@@ -1,28 +1,19 @@
 ---
-pagetitle: "Início | CORE Lab"
+pagetitle: "Under Control"
+description: "Engenharia mecatrônica, do caderno ao código."
+page-layout: full
+toc: false
 listing:
-  id: posts-listing
+  id: lista-posts
   contents: posts
   sort: "date desc"
-  type: default
-  categories: false
-  sort-ui: false
-  filter-ui: false
-  fields: [date, title, description, image]
-page-layout: full
-title-block-banner: false
+  template: _templates/listagem-distill.ejs
+  date-format: "D MMM YYYY"
+  fields: [date, title, author, description, image, categories]
+  feed:
+    title: "Under Control"
+    description: "Engenharia mecatrônica, do caderno ao código."
 ---
 
-::: {style="margin-bottom: 4rem; margin-top: 2rem;"}
-`[SYS_ONLINE]`
-
-# CORE Lab
-<p class="lead" style="max-width: 600px; margin-top: 1rem;">Engenharia de software em nível de sistema. Abordagens determinísticas para modelos estocásticos, pipelines massivos de GeoDataScience e infraestruturas de baixa latência em Rust, Python e Node.js.</p>
-:::
-
----
-
-<h2 style="margin-bottom: 2rem; margin-top: 3rem;">Entradas Recentes</h2>
-
-::: {#posts-listing}
+::: {#lista-posts}
 :::

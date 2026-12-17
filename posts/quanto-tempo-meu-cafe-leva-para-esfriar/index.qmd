@@ -1,0 +1,297 @@
+---
+title: "Quanto tempo meu café leva para esfriar?"
+description: "O resfriamento de uma xícara de café modelado como sistema de primeira ordem, com simulação na biblioteca control, gráfico interativo e ajuste da constante de tempo a partir de medições."
+date: "2026-12-17"
+categories: [sistemas-de-controle, ogata, primeira-ordem]
+image: "cover.png"
+bibliography: references.bib
+draft: true
+---
+
+## Pergunta {#sec-pergunta}
+
+Uma xícara de café sai da cafeteira quente demais para beber. Quanto tempo é preciso esperar até que ela chegue a uma temperatura confortável, e quanto tempo até ela ficar fria demais?
+
+A pergunta é cotidiana, mas a resposta usa a ferramenta mais básica da engenharia de controle: o sistema de primeira ordem. Ele descreve, com boa aproximação, qualquer processo em que uma grandeza se aproxima de um valor final a uma taxa proporcional à distância que ainda falta percorrer.
+
+::: {.column-margin}
+O mesmo modelo aparece na carga de um capacitor em um circuito RC, no nível de um tanque com saída livre e na velocidade de um motor CC com indutância desprezível.
+:::
+
+## Modelo {#sec-modelo}
+
+### Hipóteses
+
+1. O café é um corpo de temperatura uniforme $T(t)$, a mesma em todos os pontos do líquido. É o modelo de capacitância concentrada [@incropera2008, cap. 5].
+2. O ambiente está a uma temperatura constante $T_a$.
+3. O calor perdido por unidade de tempo é proporcional à diferença de temperatura entre o café e o ambiente (lei de resfriamento de Newton), com um coeficiente global de troca $hA$ constante.
+4. A capacidade térmica $C = m\,c_p$ do conjunto café e xícara é constante.
+
+### Equação diferencial
+
+O balanço de energia do café diz que a variação da energia armazenada é igual ao calor trocado com o ambiente:
+
+$$
+C\,\frac{dT}{dt} = -hA\,\big(T(t) - T_a\big)
+$$ {#eq-balanco}
+
+::: {.column-margin}
+$C$ em J/K, $hA$ em W/K. A razão $C/(hA)$ tem unidade de tempo.
+:::
+
+Dividindo a @eq-balanco por $hA$ e reorganizando, aparece a forma canônica de um sistema térmico de primeira ordem [@ogata2010, cap. 4]:
+
+$$
+\tau\,\frac{dT}{dt} + T(t) = T_a, \qquad \tau = \frac{C}{hA}
+$$ {#eq-canonica}
+
+::: {#def-primeira-ordem}
+## Sistema de primeira ordem
+Um sistema linear invariante no tempo é de primeira ordem quando sua dinâmica é descrita por $\tau\,\dot{y}(t) + y(t) = K\,u(t)$, em que $u$ é a entrada, $y$ a saída, $K$ o ganho estático e $\tau > 0$ a constante de tempo.
+:::
+
+Comparando a @eq-canonica com a @def-primeira-ordem: a saída é $y = T$, a entrada é $u = T_a$ e o ganho estático é $K = 1$.
+
+### Função de transferência
+
+Aplicando a transformada de Laplace à @eq-canonica com condições iniciais nulas:
+
+$$
+H(s) = \frac{T(s)}{T_a(s)} = \frac{K}{\tau s + 1}, \qquad K = 1
+$$ {#eq-tf}
+
+O sistema tem um único polo em $s = -1/\tau$, no semiplano esquerdo, portanto é estável para qualquer $\tau > 0$.
+
+## Análise {#sec-analise}
+
+Com a temperatura inicial $T(0) = T_0$ e o ambiente constante, a solução da @eq-canonica é:
+
+$$
+T(t) = T_a + (T_0 - T_a)\,e^{-t/\tau}
+$$ {#eq-solucao}
+
+::: {#def-constante-tempo}
+## Constante de tempo
+A constante de tempo $\tau$ é o intervalo em que a diferença entre a saída e o seu valor final cai para $e^{-1} \approx 36{,}8\,\%$ do valor inicial. Depois de $4\tau$ resta menos de $2\,\%$, e na prática o transitório terminou [@ogata2010, cap. 5].
+:::
+
+Duas consequências diretas da @eq-solucao:
+
+- **Regime permanente.** Quando $t$ cresce, $T(t)$ tende a $T_a$. O café sempre termina na temperatura da sala, o que corresponde ao ganho $K = 1$.
+- **Tempo até uma temperatura alvo.** Isolando $t$:
+
+$$
+t^\ast = \tau \,\ln\!\left(\frac{T_0 - T_a}{T^\ast - T_a}\right)
+$$ {#eq-tempo}
+
+O tempo de espera cresce com o logaritmo da razão entre as diferenças de temperatura. Esfriar os últimos graus é sempre mais lento que esfriar os primeiros.
+
+Para fixar números, uso **valores ilustrativos de ordem de grandeza**, não medições: $T_0 = 85\,^\circ\mathrm{C}$, $T_a = 25\,^\circ\mathrm{C}$ e $\tau = 25\ \mathrm{min}$. Como faixa agradável para beber, adoto $60\,^\circ\mathrm{C}$ como limite superior e $45\,^\circ\mathrm{C}$ como limite inferior.
+
+::: {.column-margin}
+A faixa de 45 a 60 °C é uma escolha pessoal para o exemplo. Troque pelos seus limites no gráfico interativo abaixo.
+:::
+
+```{python}
+#| label: tempos-alvo
+import numpy as np
+
+T0 = 85.0     # temperatura inicial [°C]
+Ta = 25.0     # temperatura ambiente [°C]
+tau = 25.0    # constante de tempo [min]
+
+def tempo_ate(T_alvo, T0=T0, Ta=Ta, tau=tau):
+    """Tempo, em minutos, para o café chegar a T_alvo."""
+    return tau * np.log((T0 - Ta) / (T_alvo - Ta))
+
+for T_alvo in (60.0, 45.0):
+    print(f"Até {T_alvo:.0f} °C: {tempo_ate(T_alvo):5.1f} min")
+```
+
+Com esses parâmetros, a janela para beber vai de cerca de 13,5 a 27,5 minutos depois de servido.
+
+### Explore os parâmetros
+
+A @fig-interativa resolve a @eq-solucao no navegador. Mova os controles para ver como cada parâmetro muda a curva e a janela para beber.
+
+::: {.figura-interativa .column-page-right}
+
+```{ojs}
+//| echo: false
+viewof T0i = Inputs.range([50, 100], {value: 85, step: 1, label: "Temperatura inicial T₀ [°C]"})
+viewof Tai = Inputs.range([0, 40], {value: 25, step: 1, label: "Ambiente Tₐ [°C]"})
+viewof taui = Inputs.range([5, 60], {value: 25, step: 1, label: "Constante de tempo τ [min]"})
+viewof faixa = Inputs.form([
+  Inputs.number([20, 90], {value: 60, step: 1, label: "Quente demais acima de [°C]"}),
+  Inputs.number([20, 90], {value: 45, step: 1, label: "Frio demais abaixo de [°C]"})
+])
+
+tempoAte = (Talvo) =>
+  (Talvo > Tai && Talvo < T0i) ? taui * Math.log((T0i - Tai) / (Talvo - Tai)) : NaN
+
+tQuente = faixa[0] >= T0i ? 0 : tempoAte(faixa[0])
+tFrio = tempoAte(faixa[1])
+
+curva = d3.range(0, 180.5, 0.5).map(t => ({t, T: Tai + (T0i - Tai) * Math.exp(-t / taui)}))
+
+fmt = (x) => x.toFixed(1).replace(".", ",")
+
+html`<div class="resultado">${
+  faixa[1] >= faixa[0]
+    ? "O limite inferior precisa ser menor que o superior."
+    : faixa[1] >= T0i
+      ? "O café já sai abaixo do limite inferior."
+      : Number.isNaN(tFrio)
+        ? `Pronto para beber em <b>${fmt(tQuente)} min</b>. Com o ambiente a ${Tai} °C, o café nunca fica frio demais.`
+        : `Pronto para beber em <b>${fmt(tQuente)} min</b>. Fica frio demais em <b>${fmt(tFrio)} min</b>. Janela de <b>${fmt(tFrio - tQuente)} min</b>.`
+}</div>`
+```
+
+```{ojs}
+//| echo: false
+//| label: fig-interativa
+//| fig-cap: "Solução da @eq-solucao calculada no navegador. A faixa sombreada é a temperatura agradável para beber, a linha tracejada verde marca t = τ e a linha cinza é o ambiente."
+Plot.plot({
+  width: 920,
+  height: 380,
+  marginLeft: 50,
+  style: {fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif", fontSize: "13px", background: "transparent"},
+  x: {label: "Tempo [min]", domain: [0, 180]},
+  y: {label: "Temperatura [°C]", domain: [0, 100]},
+  grid: true,
+  marks: [
+    Plot.rect([{y1: Math.min(...faixa), y2: Math.max(...faixa)}],
+              {x1: 0, x2: 180, y1: "y1", y2: "y2", fill: "#e8933a", fillOpacity: 0.15}),
+    Plot.ruleY([Tai], {stroke: "#888", strokeWidth: 1}),
+    Plot.ruleX([taui], {stroke: "#3a9a5b", strokeDasharray: "4,3"}),
+    Plot.line(curva, {x: "t", y: "T", stroke: "#3a87c0", strokeWidth: 2.5}),
+    Plot.dot([tQuente, tFrio].filter(Number.isFinite).map(t => ({t, T: Tai + (T0i - Tai) * Math.exp(-t / taui)})),
+             {x: "t", y: "T", r: 4, fill: "#e8933a"})
+  ]
+})
+```
+
+:::
+
+## Simulação {#sec-simulacao}
+
+A biblioteca `control` [@fuller2021] trabalha com funções de transferência e espaço de estados. Para incluir a condição inicial $T(0) = T_0$, uso a realização em espaço de estados equivalente à @eq-tf, em que o único estado é a própria temperatura:
+
+$$
+\dot{T} = -\frac{1}{\tau}\,T + \frac{K}{\tau}\,T_a, \qquad y = T
+$$ {#eq-ss}
+
+```{python}
+#| label: fig-simulacao
+#| fig-cap: "Resposta simulada do sistema de primeira ordem para T₀ = 85 °C, Tₐ = 25 °C e τ = 25 min. As linhas tracejadas laranja marcam a faixa de 45 °C a 60 °C e a pontilhada verde marca t = τ."
+import matplotlib.pyplot as plt
+import control as ct
+
+plt.rcParams.update({"axes.spines.top": False,
+                     "axes.spines.right": False})
+
+K = 1.0
+H = ct.tf([K], [tau, 1])
+sys = ct.ss([[-1 / tau]], [[K / tau]], [[1.0]], [[0.0]])
+
+# Conferência: a realização em espaço de estados tem a mesma H(s).
+print("H(s) =", H)
+print("Polos:", ct.poles(H))
+
+t = np.linspace(0, 120, 601)                      # 2 horas, em minutos
+u = Ta * np.ones_like(t)                          # ambiente constante
+resp = ct.forced_response(sys, T=t, U=u, X0=T0)
+T_sim = resp.outputs
+
+T_analitica = Ta + (T0 - Ta) * np.exp(-t / tau)
+print(f"Erro máximo simulação x solução analítica: {np.max(np.abs(T_sim - T_analitica)):.2e} °C")
+
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.plot(t, T_sim, lw=2, color="#3a87c0", label="Simulação (control)")
+ax.axhline(Ta, color="gray", lw=1, label="Ambiente")
+for T_alvo in (60.0, 45.0):
+    ax.axhline(T_alvo, color="#e8933a", lw=1, ls="--")
+    ax.axvline(tempo_ate(T_alvo), color="#e8933a", lw=1, ls=":")
+ax.axvline(tau, color="#3a9a5b", lw=1, ls=":", label=r"$t = \tau$")
+ax.set_xlabel("Tempo [min]")
+ax.set_ylabel("Temperatura [°C]")
+ax.set_xlim(0, 120)
+ax.grid(True, alpha=0.3)
+ax.legend(loc="upper right", frameon=False)
+fig.tight_layout()
+fig.savefig("cover.png", dpi=150)
+plt.show()
+```
+
+A simulação numérica coincide com a solução analítica a menos de erro de arredondamento, o que confirma que o modelo foi montado corretamente na biblioteca.
+
+## Validação {#sec-validacao}
+
+O passo que separa um exercício de um modelo útil é comparar com medições. O procedimento é:
+
+1. Medir a temperatura do café com um termômetro a cada minuto, desde o momento em que é servido.
+2. Medir a temperatura ambiente.
+3. Ajustar $\tau$ (e, se necessário, $T_0$) por mínimos quadrados à @eq-solucao.
+4. Avaliar o erro do ajuste e verificar se os resíduos têm estrutura, o que indica falha de alguma hipótese.
+
+::: {.callout-warning}
+## Dados sintéticos
+
+Os dados abaixo **não são medições reais**. Foram gerados pelo próprio modelo com $\tau = 25\ \mathrm{min}$ e ruído gaussiano de $0{,}5\,^\circ\mathrm{C}$, só para demonstrar o procedimento de ajuste. Substitua o vetor `T_medido` por medições antes de publicar.
+:::
+
+```{python}
+#| label: fig-validacao
+#| fig-cap: "Ajuste da constante de tempo aos dados sintéticos por mínimos quadrados. Em cima, dados e modelo ajustado; embaixo, resíduos."
+from scipy.optimize import curve_fit
+
+# TODO: trocar pelos dados medidos (tempo em minutos, temperatura em °C).
+rng = np.random.default_rng(42)
+t_medido = np.arange(0, 61, 2.0)
+T_medido = Ta + (T0 - Ta) * np.exp(-t_medido / 25.0) + rng.normal(0, 0.5, t_medido.size)
+
+def modelo(t, T0_fit, tau_fit):
+    return Ta + (T0_fit - Ta) * np.exp(-t / tau_fit)
+
+(T0_est, tau_est), cov = curve_fit(modelo, t_medido, T_medido, p0=(80.0, 20.0))
+desvio = np.sqrt(np.diag(cov))
+residuos = T_medido - modelo(t_medido, T0_est, tau_est)
+rmse = np.sqrt(np.mean(residuos**2))
+
+print(f"T0  estimado: {T0_est:5.2f} ± {desvio[0]:.2f} °C")
+print(f"tau estimado: {tau_est:5.2f} ± {desvio[1]:.2f} min")
+print(f"RMSE do ajuste: {rmse:.2f} °C")
+
+fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 4.8), sharex=True,
+                               gridspec_kw={"height_ratios": [3, 1]})
+ax1.plot(t_medido, T_medido, "o", ms=4, color="#555", label="Dados (sintéticos)")
+ax1.plot(t, modelo(t, T0_est, tau_est), lw=2, color="#3a87c0", label="Modelo ajustado")
+ax1.set_ylabel("Temperatura [°C]")
+ax1.set_xlim(0, 60)
+ax1.grid(True, alpha=0.3)
+ax1.legend(frameon=False)
+ax2.axhline(0, color="gray", lw=1)
+ax2.plot(t_medido, residuos, "o", ms=4, color="#555")
+ax2.set_xlabel("Tempo [min]")
+ax2.set_ylabel("Resíduo [°C]")
+ax2.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+Como os dados foram gerados pelo próprio modelo, o ajuste recupera $\tau$ próximo de 25 min e os resíduos da @fig-validacao parecem ruído sem tendência. Com dados reais, é de esperar resíduos com estrutura no início do experimento, pelos motivos da @sec-limitacoes.
+
+## Limitações {#sec-limitacoes}
+
+- **Troca de calor não linear.** A evaporação na superfície e a radiação térmica não são proporcionais a $T - T_a$. A evaporação é importante quando o café está muito quente, então o resfriamento inicial tende a ser mais rápido que o previsto por um $\tau$ único.
+- **Xícara como segundo reservatório.** Logo após servir, parte do calor vai para aquecer a própria xícara. Isso acrescenta uma segunda constante de tempo, mais rápida, e o sistema passa a ser de segunda ordem.
+- **Temperatura não uniforme.** Sem mexer, há gradientes entre a superfície e o fundo. A hipótese de capacitância concentrada exige que a resistência térmica interna seja pequena em relação à externa, o que se expressa por um número de Biot pequeno, tipicamente $\mathrm{Bi} < 0{,}1$ [@incropera2008, cap. 5].
+- **Parâmetros dependem do cenário.** $\tau$ muda com o volume de café, o material e a espessura da xícara, a presença de tampa e a ventilação. O valor ajustado vale só para as condições do experimento.
+- **Ambiente constante.** Se a sala esquenta ou esfria durante a medição, $T_a$ deixa de ser constante e passa a ser uma entrada variável. A @eq-canonica trata isso naturalmente, mas $T_a(t)$ precisa ser medida.
+
+## Referências {.unnumbered}
+
+Para aprofundar a modelagem de sistemas de primeira ordem e o papel da realimentação, veja também @astrom2021.
+
+::: {#refs}
+:::

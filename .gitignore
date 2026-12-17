@@ -1,25 +1,28 @@
-# Virtual environments
-.venv/
-env/
-venv/
-
-# Quarto output and internal state
-docs/
+# Saída do Quarto e estado interno
 _site/
+_site-rascunhos/
 .quarto/
-_freeze/
+**/*.quarto_ipynb*
+**/.jupyter_cache/
 
-# Python caches and compiled files
+# A pasta _freeze/ é versionada de propósito: guarda a saída dos códigos
+# para que o GitHub Actions publique sem reexecutar os posts.
+
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
+.venv/
+venv/
+.ipynb_checkpoints/
 
-# OS generated files
+# Sobras do Manim (posts antigos)
+**/media/Tex/
+**/media/images/
+**/media/videos/
+
+# Sistema operacional
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
 Thumbs.db
+
+/.quarto/
+**/*.quarto_ipynb

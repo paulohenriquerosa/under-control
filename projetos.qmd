@@ -1,0 +1,23 @@
+---
+title: "Projetos"
+description: "Projetos de engenharia e software publicados no GitHub."
+toc: false
+---
+
+Projetos de engenharia e software com código aberto no [GitHub](https://github.com/paulohenriquerosa).
+
+<!--
+TODO: adicionar projetos. Formato sugerido para cada um:
+
+### Nome do projeto
+
+Uma ou duas frases sobre o problema resolvido e a abordagem.
+
+- Repositório: [github.com/paulohenriquerosa/nome](https://github.com/paulohenriquerosa/nome)
+- Tecnologias: Python, control, ...
+- Post relacionado: [título](posts/slug/index.qmd)
+-->
+
+::: {.callout-note}
+Nenhum projeto listado ainda.
+:::

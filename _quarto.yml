@@ -1,51 +1,78 @@
 project:
   type: website
-  output-dir: docs
+  output-dir: _site
   render:
     - "*.qmd"
     - "posts/"
-    - "!en/"
+  resources:
+    - apple-touch-icon.png
 
 lang: pt-BR
 
-filters:
-  - cover.lua
+execute:
+  freeze: auto
+
+# Citações e referências no padrão ABNT (citation-style-language/styles).
+csl: abnt.csl
 
 website:
-  title: "CORE Lab"
-  page-footer:
-    left: "© 2026 Paulo Henrique Rosa. CORE Lab."
-    right: 
-      - icon: github
-        href: https://github.com/paulohenriquerosa
-      - icon: linkedin
-        href: https://www.linkedin.com/in/paulo-henrique-rosa/
+  title: "Under Control"
+  description: "Engenharia mecatrônica, do caderno ao código. Teoria das disciplinas de Controle e Automação ligada a modelos, simulações em Python e dados reais."
+  site-url: "https://paulohenriquerosa.github.io/under-control/"
+  repo-url: "https://github.com/paulohenriquerosa/under-control"
+  favicon: favicon.png
+  search: true
+  draft-mode: gone
+  open-graph: true
+  twitter-card: true
   navbar:
-    left:
-      - text: "Início"
+    logo: logo.svg
+    logo-alt: "Under Control"
+    right:
+      - text: "Posts"
         href: index.qmd
-      - text: "Laboratório"
-        href: index.qmd
+      - text: "Projetos"
+        href: projetos.qmd
       - text: "Sobre"
         href: about.qmd
-    right:
       - icon: github
         href: https://github.com/paulohenriquerosa
-      - icon: linkedin
-        href: https://www.linkedin.com/in/paulo-henrique-rosa/
-      - text: "🇺🇸 English"
-        id: lang-switch
-        href: javascript:void(0)
+        aria-label: "GitHub"
+      - icon: rss
+        href: index.xml
+        aria-label: "Feed RSS"
+  page-footer:
+    left: "Under Control. Paulo Henrique Rosa."
+    right: "Feito com [Quarto](https://quarto.org)."
 
 format:
   html:
     theme:
-      light: custom.scss
-      dark: custom-dark.scss
-    include-in-header: language-switch.html
-    toc: true
-    toc-location: right
-    toc-title: "Outline"
-    code-fold: false
-    code-copy: false
+      light: [cosmo, theme.scss]
+      dark: [darkly, theme.scss, theme-dark.scss]
+    respect-user-color-scheme: true
+    # Ícone da tela inicial do iOS (endereço do site publicado).
+    include-in-header:
+      - text: |
+          <link rel="apple-touch-icon" sizes="180x180" href="https://paulohenriquerosa.github.io/under-control/apple-touch-icon.png">
     html-math-method: mathjax
+    code-copy: true
+    code-fold: show
+    code-tools: false
+    toc: true
+    toc-title: "Nesta página"
+    toc-location: left
+    toc-depth: 2
+    smooth-scroll: true
+    link-external-newwindow: true
+    fig-align: center
+    reference-location: margin
+    fig-cap-location: bottom
+    citations-hover: true
+    footnotes-hover: true
+    appendix-style: default
+    tbl-cap-location: top
+    crossref:
+      eq-prefix: "Eq."
+      fig-prefix: "Figura"
+      def-prefix: "Definição"

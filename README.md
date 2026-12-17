@@ -1,0 +1,115 @@
+# Under Control
+
+Engenharia mecatrônica, do caderno ao código.
+
+Blog técnico feito com [Quarto](https://quarto.org) sobre as disciplinas e livros da graduação em Engenharia Mecatrônica (Controle e Automação) e sobre desenvolvimento de software. Cada post liga teoria a uma aplicação: modelo matemático, análise, simulação em Python, validação com dados e limitações.
+
+Site: <https://paulohenriquerosa.github.io/under-control/>
+
+## Estrutura
+
+```
+_quarto.yml                  configuração do site
+index.qmd                    página inicial: lista de posts no estilo da home do Distill
+_templates/listagem-distill.ejs  template da lista (data, selo, título, autor, resumo, miniatura)
+projetos.qmd, about.qmd      páginas Projetos e Sobre
+theme.scss, theme-dark.scss  ajustes dos temas cosmo (claro) e darkly (escuro)
+posts/<slug>/index.qmd       um post por pasta, com imagens e dados ao lado
+posts/_metadata.yml          opções comuns a todos os posts
+_templates/post-template/    modelo para novos posts (index.qmd e references.bib)
+_quarto-rascunhos.yml        perfil para revisar rascunhos
+abnt.csl                     estilo de citação ABNT
+logo.svg                     ícone do site (navbar)
+favicon.png, apple-touch-icon.png  ícones da aba e do iOS, gerados por _templates/gera_icones.py
+_freeze/                     saída congelada dos códigos (versionada)
+.github/workflows/           publicação automática
+```
+
+## Rodar localmente
+
+Pré-requisitos: [Quarto](https://quarto.org/docs/get-started/) 1.5 ou superior e Python 3.10 ou superior.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Com o ambiente ativo, o Quarto usa o Python do `.venv`. Para ver o site com recarga automática:
+
+```bash
+quarto preview
+```
+
+Para gerar o site completo em `_site/`:
+
+```bash
+quarto render
+```
+
+Rascunhos (`draft: true`) não entram no site. Para revisá-los, use o perfil `rascunhos`, que mostra os drafts e gera a saída em `_site-rascunhos/`:
+
+```bash
+quarto preview --profile rascunhos
+```
+
+## Criar um post
+
+1. Copie o modelo para uma pasta com o slug do post:
+
+   ```bash
+   cp -r _templates/post-template posts/meu-novo-post
+   ```
+
+2. Edite o front matter de `posts/meu-novo-post/index.qmd`: título, descrição, data e categorias.
+3. Escreva seguindo as seções do modelo: Pergunta, Modelo, Análise, Simulação, Validação, Limitações e Referências.
+4. Rode `quarto preview --profile rascunhos` e confira fórmulas, figuras e código.
+5. Quando estiver pronto, remova `draft: true`, rode `quarto render` e faça commit do post **e da pasta `_freeze/`**.
+
+### Categorias
+
+Cada post usa três categorias, nesta ordem: disciplina, livro e tema. Em minúsculas, sem acentos e com hífens.
+
+```yaml
+categories: [sinais-e-sistemas, lathi, laplace]
+```
+
+A primeira categoria (disciplina) aparece como selo na página inicial. Se ela tiver acento, cadastre o nome por extenso no dicionário `rotulos` de `_templates/listagem-distill.ejs`. Prefira reaproveitar categorias que já existem.
+
+### Recursos de escrita científica
+
+| Recurso | Sintaxe |
+|---|---|
+| Equação numerada | `$$ ... $$ {#eq-nome}` e no texto `@eq-nome` |
+| Figura numerada | `#| label: fig-nome` e `#| fig-cap: "..."` no código, `@fig-nome` no texto |
+| Definição | `::: {#def-nome}` com `## Título` dentro, citada com `@def-nome` |
+| Seção citável | `## Título {#sec-nome}` e `@sec-nome` |
+| Nota na margem | `::: {.column-margin}` ou nota de rodapé `^[texto]` |
+| Citação | `[@chave, cap. 4]`, com as obras em `references.bib` na pasta do post; o formato segue a ABNT (`abnt.csl`) |
+| Gráfico interativo | células `{ojs}` dentro de `::: {.figura-interativa .column-page-right}` |
+| Figura mais larga que o texto | `#| column: page-right` na célula ou `::: {.column-page-right}` |
+
+O visual segue o estilo do [Distill](https://distill.pub): fonte do sistema, título grande, byline com filete, sumário à esquerda, notas na margem direita e referências com prévia ao passar o mouse. As seções dos posts são numeradas e cada post termina com um bloco "Citação" gerado a partir do front matter. O post do café usa todos esses recursos e serve de exemplo.
+
+### Código e freeze
+
+O projeto usa `execute: freeze: auto`. O Quarto só reexecuta o código de um post quando o arquivo dele muda, e guarda o resultado em `_freeze/`. Como o GitHub Actions usa essa pasta em vez de rodar os posts de novo, **sempre faça commit de `_freeze/` depois de renderizar localmente**.
+
+Os posts antigos usam `freeze: true` no front matter porque dependem de bibliotecas (manim, plotly, opencv) ou de dados locais que não estão no `requirements.txt`. A saída deles nunca é reexecutada.
+
+Se um post novo precisar de outra biblioteca, adicione ao `requirements.txt`.
+
+## Publicar
+
+A cada push no branch `main`, o workflow `.github/workflows/publish.yml` renderiza o site e publica o resultado no branch `gh-pages`.
+
+Configuração necessária no GitHub (uma vez):
+
+1. Em **Settings > Actions > General > Workflow permissions**, marque **Read and write permissions**.
+2. Em **Settings > Pages**, escolha **Deploy from a branch**, branch `gh-pages`, pasta `/ (root)`.
+
+Para publicar manualmente a partir da sua máquina:
+
+```bash
+quarto publish gh-pages
+```

@@ -1,15 +1,17 @@
 ---
 title: "Integração Numérica RK4 para Telemetria IoT e Controle de Baixa Latência"
 description: "Análise da resposta ao degrau em sistemas LTI e integração numérica determinística em Rust para loops de controle de tempo real industrial."
-author: "Paulo Henrique Rosa"
 date: "2026-06-24"
-image: "media/videos/integracao-rk4/720p30/SpringSystem.mp4"
 resources:
   - "media/**"
+categories: [metodos-numericos, runge-kutta, espaco-de-estados]
+image: "cover.png"
+# Saída congelada: o código depende de bibliotecas ou dados fora do requirements.txt.
+freeze: true
+# Texto antigo começa em ###; sem numeração para não aparecer 0.1, 0.2.
+number-sections: false
 ---
 
-
-## Português
 
 Neste artigo, estabelecemos a formulação matemática para a resposta ao degrau de um sistema linear invariante no tempo (LTI) de segunda ordem, integrando sua dinâmica usando o método clássico de Runge-Kutta de 4ª Ordem (RK4).
 

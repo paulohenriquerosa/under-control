@@ -1,0 +1,107 @@
+---
+title: "Título em forma de pergunta"
+description: "Uma frase dizendo qual pergunta o post responde e com qual ferramenta."
+date: "AAAA-MM-DD"
+# Convenção: [disciplina, livro, tema], em minúsculas, sem acentos e com hífens.
+categories: [disciplina, livro, tema]
+image: "cover.png"
+bibliography: references.bib
+draft: true
+---
+
+## Pergunta {#sec-pergunta}
+
+Qual pergunta concreta este post responde? Por que ela importa e qual resposta numérica ou qualitativa se espera no final.
+
+::: {.column-margin}
+Notas laterais como esta vão para a margem. Use para comentários curtos, unidades e conexões com outros assuntos.
+:::
+
+## Modelo {#sec-modelo}
+
+### Hipóteses
+
+1. Liste as hipóteses simplificadoras e de onde vêm os parâmetros.
+
+### Equações
+
+Rotule cada equação para citá-la no texto com `@eq-rotulo`:
+
+$$
+\tau \frac{dy}{dt} + y(t) = K\,u(t)
+$$ {#eq-modelo}
+
+Conceitos importantes ganham um bloco de definição, citável com `@def-rotulo`:
+
+::: {#def-exemplo}
+## Nome do conceito
+Enunciado curto e preciso.
+:::
+
+Cite livros e artigos do arquivo `references.bib` com `[@chave, cap. 3]` [@chave].
+
+## Análise {#sec-analise}
+
+Resultados analíticos a partir da @eq-modelo: função de transferência, polos, resposta ao degrau, estabilidade, regime permanente.
+
+## Simulação {#sec-simulacao}
+
+```{python}
+#| label: fig-simulacao
+#| fig-cap: "Descreva o que a figura mostra."
+import numpy as np
+import matplotlib.pyplot as plt
+import control as ct
+
+# Substitua pelo modelo do post.
+sys = ct.tf([1], [1, 1])
+t, y = ct.step_response(sys, T=np.linspace(0, 5, 200))
+
+fig, ax = plt.subplots(figsize=(7, 3.5))
+ax.plot(t, y)
+ax.set_xlabel("t [s]")
+ax.set_ylabel("y(t)")
+ax.grid(True, alpha=0.3)
+fig.savefig("cover.png", dpi=150)
+plt.show()
+```
+
+### Gráfico interativo (opcional)
+
+Observable JS roda no navegador, sem servidor. Os controles ficam no primeiro bloco, dentro de `.figura-interativa`:
+
+::: {.figura-interativa .column-page-right}
+
+```{ojs}
+//| echo: false
+viewof k = Inputs.range([0.1, 5], {value: 1, step: 0.1, label: "Ganho K"})
+```
+
+```{ojs}
+//| echo: false
+//| label: fig-interativa
+//| fig-cap: "Resposta ao degrau para o ganho escolhido."
+Plot.plot({
+  width: 920,
+  height: 340,
+  x: {label: "t [s]"},
+  y: {label: "y(t)"},
+  grid: true,
+  marks: [Plot.line(d3.range(0, 5.01, 0.05).map(t => ({t, y: k * (1 - Math.exp(-t))})), {x: "t", y: "y", stroke: "#3a87c0", strokeWidth: 2})]
+})
+```
+
+:::
+
+## Validação {#sec-validacao}
+
+Compare o modelo com dados: medições próprias, datasets públicos ou valores de referência. Informe a origem dos dados e uma métrica de erro.
+
+## Limitações {#sec-limitacoes}
+
+Onde o modelo deixa de valer, o que foi ignorado e o que mudaria com mais dados.
+
+## Referências {.unnumbered}
+
+::: {#refs}
+:::

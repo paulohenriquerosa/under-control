@@ -1,0 +1,40 @@
+```{=html}
+<%
+// Rótulo do selo: a primeira categoria (disciplina). Slugs não têm acento,
+// então os nomes com acento ficam aqui. Acrescente novas disciplinas quando precisar.
+const rotulos = {
+  "aprendizado-de-maquina": "aprendizado de máquina",
+  "metodos-numericos": "métodos numéricos",
+  "calculo": "cálculo",
+  "fisica": "física",
+  "eletronica": "eletrônica",
+  "mecanica": "mecânica",
+  "robotica": "robótica",
+  "automacao": "automação",
+  "programacao": "programação"
+};
+const rotulo = (slug) => rotulos[slug] || slug.replace(/-/g, " ");
+%>
+<div class="list distill-list">
+<% for (const item of items) { %>
+<div class="post-preview" <%= metadataAttrs(item) %>>
+  <div class="metadata">
+    <% if (item.date) { %><div class="publishedDate"><%= item.date %></div><% } %>
+    <% if (item.categories && item.categories.length > 0) { %>
+    <div class="tags"><span class="tag"><%= rotulo(item.categories[0]) %></span></div>
+    <% } %>
+  </div>
+  <a href="<%- item.path %>" class="post-link">
+    <div class="description">
+      <h2 class="title"><%= item.title %></h2>
+      <% if (item.author) { %><p class="authors"><%= Array.isArray(item.author) ? item.author.join(", ") : item.author %></p><% } %>
+      <% if (item.description) { %><p class="abstract"><%= item.description %></p><% } %>
+    </div>
+    <% if (item.image) { %>
+    <div class="thumbnail"><img src="<%- item.image %>" alt="" loading="lazy"></div>
+    <% } %>
+  </a>
+</div>
+<% } %>
+</div>
+```
