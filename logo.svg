@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Under Control">
-  <!-- Resposta ao degrau com sobressinal que se acomoda no valor de referência. -->
-  <rect width="64" height="64" rx="14" fill="#1a5a85"/>
-  <line x1="10" y1="22" x2="54" y2="22" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2.5" stroke-dasharray="3.5 3.5" stroke-linecap="round"/>
-  <path d="M10 50 H16 C22 50 23 14 31 15 C37 16 38 25 44 23.5 C48 22.4 50 22 54 22" fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Under Control" shape-rendering="crispEdges">
+  <!-- Controle em pixel art sobre um underscore: gerado por _templates/gera_icones.py -->
+  <style>.cursor{animation:pisca 1.1s steps(1) infinite}@keyframes pisca{50%{opacity:0}}@media (prefers-reduced-motion:reduce){.cursor{animation:none}}</style>
+  <rect width="64" height="64" rx="14" fill="#000000"/>
+  <rect x="12" y="16" width="40" height="4" fill="#ffffff"/><rect x="8" y="20" width="48" height="12" fill="#ffffff"/><rect x="8" y="32" width="16" height="4" fill="#ffffff"/><rect x="40" y="32" width="16" height="4" fill="#ffffff"/><rect x="8" y="36" width="8" height="4" fill="#ffffff"/><rect x="48" y="36" width="8" height="4" fill="#ffffff"/>
+  <rect x="16" y="20" width="4" height="12" fill="#000000"/><rect x="12" y="24" width="12" height="4" fill="#000000"/><rect x="40" y="20" width="4" height="4" fill="#000000"/><rect x="48" y="24" width="4" height="4" fill="#000000"/>
+  <rect x="8" y="47" width="48" height="5" fill="#ffffff" class="cursor"/>
 </svg>
