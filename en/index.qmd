@@ -1,0 +1,19 @@
+---
+pagetitle: "Under Control"
+description: "Mechatronics engineering, from notebook to code."
+page-layout: full
+toc: false
+listing:
+  id: lista-posts
+  contents: "../posts/*/en.qmd"
+  sort: "date desc"
+  template: ../_templates/listagem-distill.ejs
+  date-format: "MMM D, YYYY"
+  fields: [date, title, author, description, image, categories]
+  feed:
+    title: "Under Control"
+    description: "Mechatronics engineering, from notebook to code."
+---
+
+::: {#lista-posts}
+:::

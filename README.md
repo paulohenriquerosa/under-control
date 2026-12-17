@@ -15,10 +15,14 @@ _templates/listagem-distill.ejs  template da lista (data, selo, título, autor, 
 projetos.qmd, about.qmd      páginas Projetos e Sobre
 theme.scss, theme-dark.scss  ajustes dos temas cosmo (claro) e darkly (escuro)
 posts/<slug>/index.qmd       um post por pasta, com imagens e dados ao lado
+posts/<slug>/en.qmd          versão em inglês do post (opcional)
+en/                          página inicial e About em inglês
+_idioma-en.yml               opções das páginas em inglês (lang, IEEE, rótulos)
+_templates/idioma.html       seletor EN/PT e menu em inglês
 posts/_metadata.yml          opções comuns a todos os posts
 _templates/post-template/    modelo para novos posts (index.qmd e references.bib)
 _quarto-rascunhos.yml        perfil para revisar rascunhos
-abnt.csl                     estilo de citação ABNT
+abnt.csl, ieee.csl           estilos de citação (ABNT em português, IEEE em inglês)
 logo.svg                     ícone do site (navbar)
 favicon.png, apple-touch-icon.png  ícones da aba e do iOS, gerados por _templates/gera_icones.py
 _freeze/                     saída congelada dos códigos (versionada)
@@ -98,6 +102,30 @@ O projeto usa `execute: freeze: auto`. O Quarto só reexecuta o código de um po
 Os posts antigos usam `freeze: true` no front matter porque dependem de bibliotecas (manim, plotly, opencv) ou de dados locais que não estão no `requirements.txt`. A saída deles nunca é reexecutada.
 
 Se um post novo precisar de outra biblioteca, adicione ao `requirements.txt`.
+
+## Versão em inglês
+
+Os posts são escritos em português. A tradução é opcional e fica na mesma pasta do post, em `en.qmd`, para compartilhar imagens, dados e `references.bib`. A listagem em `en/index.qmd` mostra só os posts que têm `en.qmd`.
+
+1. Copie `index.qmd` para `en.qmd` e traduza o texto, as legendas e os rótulos dos gráficos.
+2. No front matter do `en.qmd`, troque as categorias pelos equivalentes em inglês (`control-systems` em vez de `sistemas-de-controle`) e acrescente:
+
+   ```yaml
+   metadata-files:
+     - ../../_idioma-en.yml
+   ```
+
+   Esse arquivo define `lang: en`, o estilo IEEE e os prefixos das referências cruzadas ("Figure", "Eq.").
+3. Logo depois do front matter, ligue as duas versões:
+
+   - em `index.qmd`: `[Read in English](en.qmd){.uc-traducao hreflang="en"}`
+   - em `en.qmd`: `[Ler em português](index.qmd){.uc-traducao hreflang="pt-BR"}`
+
+   O item EN/PT do menu usa esse link para ir direto à tradução.
+4. Mantenha os mesmos rótulos (`#fig-...`, `#sec-...`) nas duas versões. Números usam ponto decimal no inglês: não use a função `br()` lá.
+5. Não salve `cover.png` no código do `en.qmd`, senão ele sobrescreve a capa do post em português.
+
+O feed da versão em inglês fica em `en/index.xml`.
 
 ## Publicar
 

@@ -4,6 +4,7 @@ project:
   render:
     - "*.qmd"
     - "posts/"
+    - "en/"
   resources:
     - apple-touch-icon.png
 
@@ -37,6 +38,11 @@ website:
         href: projetos.qmd
       - text: "Sobre"
         href: about.qmd
+      # Seletor de idioma. Nas páginas em inglês, _templates/idioma.html troca
+      # os rótulos do menu e aponta este item para a versão em português.
+      - text: "EN"
+        href: en/index.qmd
+        aria-label: "English version"
       - icon: github
         href: https://github.com/paulohenriquerosa
         aria-label: "GitHub"
@@ -60,6 +66,7 @@ format:
           <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
           <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&display=swap">
           <link rel="apple-touch-icon" sizes="180x180" href="https://paulohenriquerosa.github.io/under-control/apple-touch-icon.png">
+    include-after-body: _templates/idioma.html
     html-math-method: mathjax
     code-copy: true
     code-fold: show

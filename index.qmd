@@ -5,7 +5,7 @@ page-layout: full
 toc: false
 listing:
   id: lista-posts
-  contents: posts
+  contents: "posts/*/index.qmd"
   sort: "date desc"
   template: _templates/listagem-distill.ejs
   date-format: "D MMM YYYY"

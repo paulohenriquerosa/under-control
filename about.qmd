@@ -3,6 +3,8 @@ title: "Sobre"
 toc: false
 ---
 
+[Read in English](en/about.qmd){.uc-traducao hreflang="en"}
+
 ## O blog
 
 O Under Control reúne o que estudo na graduação em Engenharia Mecatrônica (Controle e Automação) e no desenvolvimento de software. Cada post liga teoria a uma aplicação: modelo matemático, análise, simulação em Python, validação com dados e limitações.

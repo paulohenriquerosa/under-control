@@ -9,6 +9,8 @@ lightbox: auto
 code-annotations: below
 ---
 
+[Read in English](en.qmd){.uc-traducao hreflang="en"}
+
 ## Pergunta {#sec-pergunta}
 
 Um motor de corrente contínua alimentado por uma fonte de 12 V deve girar a uma velocidade de referência e mantê-la. Que controlador faz o eixo chegar à velocidade certa, rápido e sem passar muito do ponto, sem pedir à fonte uma tensão que ela não tem?

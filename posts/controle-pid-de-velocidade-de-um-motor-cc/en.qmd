@@ -1,0 +1,565 @@
+---
+title: "PID speed control of a DC motor"
+description: "From the electrical and mechanical model of the motor to a PID controller with saturation and anti-windup, with frequency analysis, discrete-time simulation and an interactive simulator in the browser."
+date: "2026-12-17"
+categories: [control-systems, ogata, pid]
+image: "cover.png"
+bibliography: references.bib
+lightbox: auto
+code-annotations: below
+metadata-files:
+  - ../../_idioma-en.yml
+---
+
+[Ler em português](index.qmd){.uc-traducao hreflang="pt-BR"}
+
+## Question {#sec-pergunta}
+
+A DC motor powered by a 12 V supply must reach a reference speed and hold it. Which controller brings the shaft to the right speed quickly and without much overshoot, without asking the supply for a voltage it cannot deliver?
+
+Any control textbook seems to answer this, and in part it does: the classic PID controller solves the linear problem in a few lines. The interesting part is what textbooks tend to leave for later: the peak voltage the controller asks for, what happens when the supply saturates, and how the integral term behaves at that moment.
+
+The design requirements, adapted from @ctms, are listed in @tbl-requisitos.
+
+| Requirement                                | Value              |
+|:-------------------------------------------|:-------------------|
+| Settling time (2% criterion)               | less than 2 s      |
+| Overshoot                                  | less than 5%       |
+| Steady-state error for a reference step    | less than 1%       |
+| Armature voltage                           | between -12 V and 12 V |
+
+: Performance requirements for a 1 rad/s step reference. The voltage limit is added here; the original tutorial does not impose it. {#tbl-requisitos}
+
+::: {.column-margin}
+The 1 rad/s reference (about 9.5 rpm) is small on purpose: the system is linear, so any other amplitude scales the response. What does not scale is saturation, the subject of @sec-saturacao.
+:::
+
+## Model {#sec-modelo}
+
+### Motor equations
+
+The motor is modeled as an armature circuit with resistance $R$ and inductance $L$, coupled to a rotor with moment of inertia $J$ and viscous friction $b$ [@ogata2010, ch. 3; @franklin2019, ch. 2]. The applied voltage $V$ is the input and the angular velocity $\omega$ is the output. The electromechanical coupling has two sides: torque is proportional to current, $\tau = K_t\, i$, and the back electromotive force is proportional to speed, $e = K_e\, \omega$.[^constantes]
+
+[^constantes]: In SI units, $K_t$ in N·m/A and $K_e$ in V·s/rad have the same numerical value, a consequence of energy conservation in the coupling. That is why the model uses a single constant $K$.
+
+Kirchhoff's voltage law in the armature circuit and Newton's second law for rotation give:
+
+$$
+L \frac{di}{dt} + R\, i = V - K \omega
+$$ {#eq-eletrica}
+
+$$
+J \frac{d\omega}{dt} + b\, \omega = K i
+$$ {#eq-mecanica}
+
+Taking the Laplace transform with zero initial conditions and eliminating the current between @eq-eletrica and @eq-mecanica gives the plant transfer function:
+
+$$
+P(s) = \frac{\Omega(s)}{V(s)} = \frac{K}{(J s + b)(L s + R) + K^2}
+$$ {#eq-planta}
+
+The numerical values in @tbl-parametros are those of the reference motor in @ctms. They were not measured on a real motor; @sec-limitacoes discusses what that implies.
+
+| Symbol  | Description                       | Value | Unit         |
+|:-------:|:----------------------------------|------:|:-------------|
+| $J$     | Rotor moment of inertia           | 0.01  | kg·m²        |
+| $b$     | Viscous friction coefficient      | 0.1   | N·m·s        |
+| $K$     | Torque and back-EMF constant      | 0.01  | N·m/A        |
+| $R$     | Armature resistance               | 1     | Ω            |
+| $L$     | Armature inductance               | 0.5   | H            |
+
+: Motor parameters. {#tbl-parametros}
+
+```{python}
+#| label: setup
+#| code-fold: true
+#| code-summary: "Parameters and helper functions"
+import warnings
+import numpy as np
+import matplotlib.pyplot as plt
+import control as ct
+
+# Spurious floating-point warnings from the macOS BLAS in python-control's matrix products.
+warnings.filterwarnings("ignore", category=RuntimeWarning, module="control")
+
+plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False,
+                     "font.size": 10})
+BLACK, ORANGE, GREEN, GRAY = "#171717", "#e8933a", "#3a9a5b", "#888888"
+
+J, b, K, R, L = 0.01, 0.1, 0.01, 1.0, 0.5
+s = ct.tf("s")
+P = K / ((J * s + b) * (L * s + R) + K**2)
+
+def pid(Kp, Ki, Kd):
+    return Kp + Ki / s + Kd * s
+
+def metrics(t, w, ref=1.0, band=0.02):
+    """Overshoot [%], settling time [s], 10-90% rise time [s] and final error."""
+    overshoot = max(0.0, (w.max() - ref) / ref * 100)
+    outside = np.flatnonzero(np.abs(w - ref) > band * ref)
+    t_settle = t[min(outside[-1] + 1, len(t) - 1)] if outside.size else 0.0
+    t_rise = t[np.argmax(w >= 0.9 * ref)] - t[np.argmax(w >= 0.1 * ref)]
+    return overshoot, t_settle, t_rise, ref - w[-1]
+```
+
+The DC gain and the open-loop poles follow directly from @eq-planta:
+
+```{python}
+#| label: malha-aberta
+poles_P = np.sort(ct.poles(P).real)
+dc_gain = ct.dcgain(P)
+print("Plant poles [1/s]:", np.round(poles_P, 3))
+print(f"DC gain: {dc_gain:.4f} (rad/s)/V")
+```
+
+```{python}
+#| label: fig-malha-aberta
+#| fig-cap: "Plant response to a 1 V step, without control. The speed settles at about 0.1 rad/s."
+#| column: margin
+#| echo: false
+t_ol, w_ol = ct.step_response(P, T=np.linspace(0, 3, 301))
+fig, ax = plt.subplots(figsize=(3.2, 2.4))
+ax.plot(t_ol, w_ol, color=BLACK, lw=2)
+ax.set_xlabel("Time [s]")
+ax.set_ylabel("ω [rad/s]")
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+The plant has two real poles, at `{python} f"{poles_P[0]:.2f}"` and `{python} f"{poles_P[1]:.2f}"` s⁻¹. They lie close to $b/J = 10$ s⁻¹ and $R/L = 2$ s⁻¹: in this motor, with its high inductance, the electrical dynamics are the slower ones. The DC gain is only `{python} f"{dc_gain:.3f}"` (rad/s)/V, so in open loop about 10 V would be needed to reach 1 rad/s, and any change in load would change the final speed (@fig-malha-aberta).
+
+### Control loop
+
+The strategy is the unity feedback loop of @fig-diagrama: a sensor measures the speed, the error $e = r - \omega$ drives the controller, and the controller output goes through a saturation block, which represents the supply limit, before reaching the motor.
+
+```{mermaid}
+%%| label: fig-diagrama
+%%| fig-cap: "Speed control loop with unity feedback. The saturation block limits the armature voltage to ±12 V."
+flowchart LR
+    r(["r"]) --> soma(("Σ"))
+    soma -- "e" --> C["PID controller"]
+    C -- "u" --> S["Saturation ±12 V"]
+    S -- "V" --> M["Motor P(s)"]
+    M --> w(["ω"])
+    M -- "sensor" --> soma
+```
+
+::: {#def-pid}
+
+## PID controller
+
+A proportional-integral-derivative controller computes the control signal from the error $e(t)$ as
+
+$$
+u(t) = K_p\, e(t) + K_i \int_0^t e(\theta)\, d\theta + K_d \frac{de(t)}{dt},
+\qquad
+C(s) = K_p + \frac{K_i}{s} + K_d\, s,
+$$ {#eq-pid}
+
+where $K_p$, $K_i$ and $K_d$ are the proportional, integral and derivative gains [@astrom2021, ch. 11].
+
+:::
+
+## Analysis {#sec-analise}
+
+### Steady-state error
+
+The first candidate is the proportional controller, with $K_i = K_d = 0$. The final value theorem shows why it is not enough.
+
+::: {#thm-valor-final}
+
+## Final value theorem
+
+If all poles of $sE(s)$ lie in the open left half-plane, then
+
+$$
+\lim_{t \to \infty} e(t) = \lim_{s \to 0} s\, E(s).
+$$
+
+:::
+
+In the loop of @fig-diagrama, without saturation, the error is $E(s) = R(s) / (1 + C(s) P(s))$. For a unit step reference, $R(s) = 1/s$, and the theorem gives:
+
+$$
+e_\infty = \frac{1}{1 + C(0)\, P(0)}.
+$$ {#eq-erro-regime}
+
+::: {.proof}
+With $R(s) = 1/s$, $sE(s) = 1/(1 + C(s)P(s))$. If the closed loop is stable, the poles of $sE(s)$ are in the left half-plane, and the limit as $s \to 0$ is obtained by substituting $s = 0$, which leads to @eq-erro-regime. When $C(s)$ contains an integrator, $C(0) \to \infty$ and the error goes to zero.
+:::
+
+```{python}
+#| label: erro-p
+Kp_only = 100
+e_inf_P = 1 / (1 + Kp_only * dc_gain)
+print(f"Steady-state error with Kp = {Kp_only}: {e_inf_P:.3f} rad/s ({100 * e_inf_P:.1f}%)")
+```
+
+With $K_p = 100$, the steady-state error is `{python} f"{100 * e_inf_P:.1f}"`%, far above the 1% requirement. Increasing $K_p$ reduces the error, but it also reduces damping. The integral term fixes the steady state without relying on a high gain, and the derivative term restores the lost damping. The gains used from here on, $K_p = 100$, $K_i = 200$ and $K_d = 10$, are those of the design in @ctms.
+
+### Poles and margins
+
+```{python}
+#| label: ganhos
+gains = {"P": (100, 0, 0), "PI": (100, 200, 0), "PID": (100, 200, 10)}
+loops = {name: ct.feedback(pid(*g) * P, 1) for name, g in gains.items()}
+L_pid = pid(*gains["PID"]) * P
+gm, pm, wcg, wcp = ct.margin(L_pid)
+print(f"PID phase margin: {pm:.1f} degrees at {wcp:.2f} rad/s")
+```
+
+::: {.panel-tabset}
+
+#### Closed-loop poles
+
+```{python}
+#| label: fig-polos
+#| fig-cap: "Closed-loop poles for the three controllers. The PID moves all poles onto the real axis, which removes the oscillation."
+#| echo: false
+fig, ax = plt.subplots(figsize=(7, 3.4))
+styles = {"P": ("o", GRAY), "PI": ("s", ORANGE), "PID": ("D", BLACK)}
+for name, T in loops.items():
+    p = ct.poles(T)
+    m, c = styles[name]
+    ax.scatter(p.real, p.imag, marker=m, s=55, color=c, label=name, zorder=3)
+ax.axhline(0, color="k", lw=0.6)
+ax.axvline(0, color="k", lw=0.6)
+ax.set_xlabel("Real part [1/s]")
+ax.set_ylabel("Imaginary part [rad/s]")
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False)
+fig.tight_layout()
+plt.show()
+```
+
+#### Frequency response
+
+```{python}
+#| label: fig-bode
+#| fig-cap: "Bode diagram of the open loop L(s) = C(s)P(s) with the PID controller. The dashed line marks the gain crossover frequency."
+#| echo: false
+w = np.logspace(-1, 3, 600)
+Lw = np.array([L_pid(1j * wi) for wi in w])
+fig, (a1, a2) = plt.subplots(2, 1, figsize=(7, 4.4), sharex=True)
+a1.semilogx(w, 20 * np.log10(np.abs(Lw)), color=BLACK, lw=2)
+a1.axhline(0, color=GRAY, lw=1)
+a1.set_ylabel("Magnitude [dB]")
+a2.semilogx(w, np.degrees(np.unwrap(np.angle(Lw))), color=BLACK, lw=2)
+a2.axhline(-180, color=GRAY, lw=1)
+a2.set_ylabel("Phase [degrees]")
+a2.set_xlabel("Frequency [rad/s]")
+for a in (a1, a2):
+    a.axvline(wcp, color=ORANGE, lw=1, ls="--")
+    a.grid(True, which="both", alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+:::
+
+The proportional and PI controllers leave a pair of complex poles with an imaginary part close to 13 rad/s, the source of the overshoot (@fig-polos). The PID places all three poles on the real axis and has a phase margin of `{python} f"{pm:.1f}"` degrees (@fig-bode), a wide margin for model uncertainty.
+
+## Simulation {#sec-simulacao}
+
+### Step response
+
+The `control` library [@fuller2021] closes the loop and simulates the three transfer functions. @tbl-metricas summarizes the performance and @fig-comparacao shows the responses.
+
+```{python}
+#| label: tbl-metricas
+#| tbl-cap: "Closed-loop performance without saturation, computed from the continuous unit step response."
+#| echo: false
+from IPython.display import Markdown
+
+t_c = np.linspace(0, 3, 3001)
+responses = {name: ct.step_response(T, T=t_c)[1] for name, T in loops.items()}
+rows = ["| Controller | Overshoot | Settling (2%) | Rise (10% to 90%) | Steady-state error |",
+        "|:--|--:|--:|--:|--:|"]
+for name, w_c in responses.items():
+    os_, ts, tr, ef = metrics(t_c, w_c)
+    rows.append(f"| {name} | {os_:.1f}% | {ts:.2f} s | {tr:.2f} s | {100 * abs(ef):.1f}% |")
+Markdown("\n".join(rows))
+```
+
+```{python}
+#| label: fig-comparacao
+#| fig-cap: "Response to a 1 rad/s reference step with the P, PI and PID controllers, without a voltage limit. The gray band marks ±2% of the reference."
+#| echo: false
+fig, ax = plt.subplots(figsize=(7, 3.6))
+ax.axhspan(0.98, 1.02, color=GRAY, alpha=0.15, lw=0)
+for name, c in (("P", GRAY), ("PI", ORANGE), ("PID", BLACK)):
+    ax.plot(t_c, responses[name], lw=2, color=c, label=name)
+ax.axhline(1, color="k", lw=0.8, ls=":")
+ax.set_xlabel("Time [s]")
+ax.set_ylabel("Speed ω [rad/s]")
+ax.set_xlim(0, 2)
+ax.grid(True, alpha=0.3)
+ax.legend(frameon=False, loc="lower right")
+fig.tight_layout()
+plt.show()
+```
+
+The PID meets every requirement in @tbl-requisitos except one that the continuous simulation cannot see: voltage. To see that problem, the controller has to be simulated the way it would be implemented on a microcontroller.
+
+### Discrete implementation
+
+A real controller computes $u$ at discrete instants, with sampling period $T_s$. The simulation below runs the PID at 1 kHz and integrates the motor (@eq-eletrica and @eq-mecanica) with fourth-order Runge-Kutta between samples.
+
+::: {.panel-tabset}
+
+#### Control loop
+
+```{python}
+#| label: sim-discreta
+def f(x, V):
+    w, i = x
+    return np.array([(K * i - b * w) / J, (V - R * i - K * w) / L])
+
+def simulate(Kp, Ki, Kd, Vmax=np.inf, anti_windup=True, derivative="measurement",
+             Ts=1e-3, t_final=3.0, ref=1.0):
+    n = int(round(t_final / Ts))
+    x = np.zeros(2)                       # state [ω, i]
+    integral, w_prev, e_prev = 0.0, 0.0, 0.0
+    t = np.arange(n + 1) * Ts
+    W, U = np.zeros(n + 1), np.zeros(n + 1)
+    for k in range(n):
+        w = x[0]
+        e = ref - w
+        if derivative == "measurement":
+            D = -Kd * (w - w_prev) / Ts   # <1>
+        else:
+            D = Kd * (e - e_prev) / Ts
+        u_free = Kp * e + integral + D
+        u = np.clip(u_free, -Vmax, Vmax) # <2>
+        if not anti_windup or u == u_free:
+            integral += Ki * e * Ts       # <3>
+        w_prev, e_prev = w, e
+        k1 = f(x, u); k2 = f(x + Ts / 2 * k1, u)
+        k3 = f(x + Ts / 2 * k2, u); k4 = f(x + Ts * k3, u)
+        x = x + Ts / 6 * (k1 + 2 * k2 + 2 * k3 + k4) # <4>
+        W[k + 1], U[k] = x[0], u
+    U[-1] = U[-2]
+    return t, W, U
+```
+1. Derivative of the measurement, not of the error. Both are equal for a constant reference, but the derivative of the error produces an impulse when the reference changes as a step.
+2. Saturation: the supply cannot deliver more than `Vmax`.
+3. Anti-windup by conditional integration: the integrator only accumulates while the actuator is not saturated [@astrom2006, ch. 3].
+4. One fourth-order Runge-Kutta step with the voltage held constant over the sampling period, as a digital-to-analog converter with a zero-order hold does.
+
+#### Simulated cases
+
+```{python}
+#| label: casos
+cases = {
+    "error derivative, no limit":          dict(derivative="error"),
+    "measurement derivative, no limit":    dict(),
+    "12 V, no anti-windup":                dict(Vmax=12, anti_windup=False, t_final=4.0),
+    "12 V, with anti-windup":              dict(Vmax=12, anti_windup=True, t_final=4.0),
+}
+sims = {name: simulate(100, 200, 10, **cfg) for name, cfg in cases.items()}
+for name, (t, W, U) in sims.items():
+    os_, ts, _, ef = metrics(t, W)
+    print(f"{name:34s}  overshoot {os_:5.1f}%  settling {ts:4.2f} s  peak voltage {np.abs(U).max():8.1f} V")
+```
+
+:::
+
+```{python}
+#| echo: false
+peak_err = np.abs(sims["error derivative, no limit"][2]).max()
+peak_meas = np.abs(sims["measurement derivative, no limit"][2]).max()
+os_meas = metrics(*sims["measurement derivative, no limit"][:2])[0]
+os_no, ts_no = metrics(*sims["12 V, no anti-windup"][:2])[:2]
+os_aw, ts_aw = metrics(*sims["12 V, with anti-windup"][:2])[:2]
+```
+
+::: {.callout-warning}
+## The voltage peak of the ideal PID
+
+With the derivative computed on the error, the reference step produces a term $K_d \cdot 1 / T_s$ in the first sampling period, and the controller asks for `{python} f"{peak_err:,.0f}"` V. With the derivative on the measurement, the peak drops to `{python} f"{peak_meas:.0f}"` V, which is just the proportional term $K_p \cdot 1$, but the overshoot rises to `{python} f"{os_meas:.1f}"`%, because the loop loses the zero that the derivative term placed in the reference path. Neither fits a 12 V supply.
+:::
+
+### Saturation and windup {#sec-saturacao}
+
+With the supply limited to 12 V, the motor receives full voltage during the rise and the error takes longer to fall. Meanwhile, the integrator keeps adding up an error that the actuator cannot correct. When the speed finally reaches the reference, the integrator holds a much larger value than needed, and the speed overshoots. This effect is called integrator *windup*.
+
+```{python}
+#| label: fig-windup
+#| fig-cap: "Response with the voltage limited to 12 V. Without anti-windup, the integrator accumulates error during saturation and the speed overshoots the reference. With conditional integration, the response has no overshoot."
+#| fig-subcap:
+#|   - "Speed"
+#|   - "Armature voltage"
+#| layout-ncol: 2
+#| column: page-right
+#| echo: false
+colors = {"12 V, no anti-windup": ORANGE, "12 V, with anti-windup": BLACK}
+fig1, ax1 = plt.subplots(figsize=(5, 3.4))
+ax1.axhspan(0.98, 1.02, color=GRAY, alpha=0.15, lw=0)
+ax1.axhline(1, color="k", lw=0.8, ls=":")
+fig2, ax2 = plt.subplots(figsize=(5, 3.4))
+ax2.axhline(12, color=GRAY, lw=1, ls="--")
+for name, c in colors.items():
+    t, W, U = sims[name]
+    ax1.plot(t, W, color=c, lw=2, label=name.split(", ")[1])
+    ax2.plot(t, U, color=c, lw=2, label=name.split(", ")[1])
+ax1.set_ylabel("ω [rad/s]")
+ax2.set_ylabel("Voltage [V]")
+ax2.set_ylim(-4, 14)
+for a, fg in ((ax1, fig1), (ax2, fig2)):
+    a.set_xlabel("Time [s]")
+    a.grid(True, alpha=0.3)
+    a.legend(frameon=False, loc="lower right")
+    fg.tight_layout()
+plt.show()
+```
+
+Without anti-windup, the overshoot reaches `{python} f"{os_no:.1f}"`% and the speed only settles at `{python} f"{ts_no:.2f}"` s. With conditional integration, the overshoot is `{python} f"{os_aw:.1f}"`% and the response settles at `{python} f"{ts_aw:.2f}"` s. This is the only simulated case that meets every requirement in @tbl-requisitos.
+
+::: {.callout-tip collapse="true"}
+## Other anti-windup schemes
+
+Conditional integration is the simplest. Another common option is *back-calculation*, which feeds the difference between the saturated $u$ and the free $u$ back into the integrator through a gain $K_{aw}$, discharging the integrator continuously instead of freezing it [@astrom2006, ch. 3]. In controllers written in velocity (incremental) form, saturation limits the increment itself and the problem practically disappears.
+:::
+
+### Interactive simulator
+
+The simulator below runs the same discrete loop from @sec-simulacao in the browser. Try setting $K_d$ to zero, turning off anti-windup with the 12 V supply, or switching from the measurement derivative to the error derivative.
+
+::: {.figura-interativa .column-page-right}
+
+```{ojs}
+//| echo: false
+viewof Kp = Inputs.range([0, 300], {value: 100, step: 1, label: "Proportional gain Kp"})
+viewof Ki = Inputs.range([0, 600], {value: 200, step: 5, label: "Integral gain Ki"})
+viewof Kd = Inputs.range([0, 30], {value: 10, step: 0.5, label: "Derivative gain Kd"})
+viewof Vmax = Inputs.range([4, 48], {value: 12, step: 1, label: "Supply limit [V]"})
+viewof options = Inputs.checkbox(["Limit voltage", "Anti-windup"], {value: ["Limit voltage", "Anti-windup"], label: "Options"})
+viewof derivative = Inputs.radio(["measurement", "error"], {value: "measurement", label: "Derivative of"})
+
+sim = {
+  const J = 0.01, b = 0.1, K = 0.01, R = 1.0, L = 0.5;
+  const Ts = 1e-3, n = 3000, ref = 1.0;
+  const limit = options.includes("Limit voltage"), aw = options.includes("Anti-windup");
+  const f = (w, i, V) => [(K * i - b * w) / J, (V - R * i - K * w) / L];
+  let w = 0, i = 0, integral = 0, wPrev = 0, ePrev = 0;
+  const points = [];
+  for (let k = 0; k <= n; k++) {
+    const e = ref - w;
+    const D = derivative === "measurement" ? -Kd * (w - wPrev) / Ts : Kd * (e - ePrev) / Ts;
+    const free = Kp * e + integral + D;
+    const u = limit ? Math.max(-Vmax, Math.min(Vmax, free)) : free;
+    if (!aw || u === free) integral += Ki * e * Ts;
+    wPrev = w; ePrev = e;
+    points.push({t: k * Ts, w, u});
+    const k1 = f(w, i, u);
+    const k2 = f(w + Ts / 2 * k1[0], i + Ts / 2 * k1[1], u);
+    const k3 = f(w + Ts / 2 * k2[0], i + Ts / 2 * k2[1], u);
+    const k4 = f(w + Ts * k3[0], i + Ts * k3[1], u);
+    w += Ts / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    i += Ts / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+  }
+  return points;
+}
+
+indicators = {
+  const ws = sim.map(p => p.w);
+  const os = Math.max(0, (Math.max(...ws) - 1) * 100);
+  let last = -1;
+  sim.forEach((p, k) => { if (Math.abs(p.w - 1) > 0.02) last = k; });
+  const ts = last < 0 ? 0 : (last + 1 < sim.length ? sim[last + 1].t : NaN);
+  const peak = Math.max(...sim.map(p => Math.abs(p.u)));
+  return {os, ts, peak, ok: os < 5 && ts < 2 && peak <= 12.0001};
+}
+
+fmt = (x, c = 1) => Number.isFinite(x) ? x.toFixed(c) : "more than 3"
+
+html`<div class="resultado">Overshoot <b>${fmt(indicators.os)}%</b>. Settling in <b>${fmt(indicators.ts, 2)} s</b>. Peak voltage <b>${fmt(indicators.peak, 0)} V</b>. ${indicators.ok ? "Meets the requirements." : "Does not meet all requirements."}</div>`
+```
+
+```{ojs}
+//| echo: false
+//| label: fig-interativa
+//| fig-cap: "Simulation of the discrete loop computed in the browser. Top: speed with the ±2% band around the reference. Bottom: armature voltage, with the supply limit dashed when active."
+style = ({fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif", fontSize: "13px", background: "transparent"})
+
+html`${Plot.plot({
+  width: 920, height: 300, marginLeft: 50, style: style,
+  x: {label: null, domain: [0, 3]},
+  y: {label: "Speed ω [rad/s]", domain: [0, Math.max(1.4, d3.max(sim, p => p.w) * 1.05)]},
+  grid: true,
+  marks: [
+    Plot.rect([{}], {x1: 0, x2: 3, y1: 0.98, y2: 1.02, fill: "#888", fillOpacity: 0.15}),
+    Plot.ruleY([1], {stroke: "currentColor", strokeDasharray: "2,3"}),
+    Plot.line(sim, {x: "t", y: "w", stroke: "currentColor", strokeWidth: 2.5})
+  ]
+})}${Plot.plot({
+  width: 920, height: 220, marginLeft: 50, style: style,
+  x: {label: "Time [s]", domain: [0, 3]},
+  y: {label: "Voltage [V]", domain: [Math.min(-2, d3.min(sim, p => p.u)), Math.min(Math.max(14, Vmax * 1.15), d3.max(sim, p => p.u) * 1.05 + 2)], clamp: true},
+  grid: true,
+  marks: [
+    options.includes("Limit voltage") ? Plot.ruleY([Vmax, -Vmax], {stroke: "#888", strokeDasharray: "4,3"}) : null,
+    Plot.line(sim, {x: "t", y: "u", stroke: "#e8933a", strokeWidth: 2, clip: true})
+  ]
+})}`
+```
+
+:::
+
+## Validation {#sec-validacao}
+
+Without bench data, the only validation possible here is internal: checking that the hand-written discrete simulation reproduces the response of the continuous transfer function computed by the `control` library. The two implementations are independent; if they agree, the loop in @sec-simulacao has no sign or unit errors.
+
+```{python}
+#| label: fig-validacao
+#| fig-cap: "Difference between the discrete simulation (error derivative, no voltage limit, 1 kHz) and the continuous PID response computed by the control library."
+#| fig-align: center
+t_d, W_d, _ = sims["error derivative, no limit"]
+W_c = ct.step_response(loops["PID"], T=t_d)[1]
+diff = W_d - W_c
+diff_max = np.abs(diff).max()
+print(f"Largest difference: {diff_max:.2e} rad/s")
+
+fig, ax = plt.subplots(figsize=(7, 2.6))
+ax.plot(t_d, 1e3 * diff, color=GREEN, lw=1.5)
+ax.axhline(0, color=GRAY, lw=0.8)
+ax.set_xlabel("Time [s]")
+ax.set_ylabel("Difference [mrad/s]")
+ax.set_xlim(0, 3)
+ax.grid(True, alpha=0.3)
+fig.tight_layout()
+plt.show()
+```
+
+The largest difference is `{python} f"{1e3 * diff_max:.1f}"` mrad/s, or `{python} f"{100 * diff_max:.2f}"`% of the reference, concentrated at the start of the response, where the discrete derivative poorly approximates the impulse of the continuous derivative term. Reducing $T_s$ reduces this difference in the same proportion, as expected from a first-order discretization.
+
+::: {.callout-important}
+## What this validation does not cover
+
+It confirms that the code implements the model, not that the model describes a real motor. That would require measuring the speed of a motor with an encoder, applying voltage steps and fitting $J$, $b$, $K$, $R$ and $L$ to the data, as in fitting the time constant of a first-order system.
+:::
+
+## Limitations {#sec-limitacoes}
+
+1. **Reference parameters.** The values in @tbl-parametros come from a tutorial, not from a measured motor. Real small motors usually have much lower inductance, which moves the electrical pole further out and reduces the plant to first order.
+2. **Viscous friction only.** The model ignores Coulomb friction and the drive's dead zone, which create a low-speed error that the integrator corrects only slowly.
+3. **Ideal sensor.** The speed measurement has no noise or quantization. With a real encoder, the derivative term amplifies noise, and the usual practice is to filter it with a pole at $N/K_d$, with $N$ between 5 and 20 [@astrom2021, ch. 11].
+4. **Constant load.** There is no torque disturbance. The integrator also rejects constant load disturbances, but the transient of that rejection was not evaluated.
+5. **Computation delay.** The simulation applies $u$ at the same instant it measures $\omega$. A microcontroller introduces a delay of up to one period, irrelevant at 1 kHz for this plant, but not for faster loops.
+
+## References {.unnumbered}
+
+::: {#refs}
+:::
+
+## Execution environment {.appendix .unnumbered}
+
+The results in this post were generated with the versions below.
+
+```{python}
+#| label: versoes
+import sys, scipy, matplotlib
+print(f"Python {sys.version.split()[0]}, numpy {np.__version__}, scipy {scipy.__version__}, "
+      f"matplotlib {matplotlib.__version__}, control {ct.__version__}")
+```

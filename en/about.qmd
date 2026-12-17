@@ -1,0 +1,29 @@
+---
+title: "About"
+toc: false
+---
+
+[Ler em português](../about.qmd){.uc-traducao hreflang="pt-BR"}
+
+## The blog
+
+Under Control collects what I study in my Mechatronics Engineering degree (Control and Automation) and in software development. Each post connects theory to an application: mathematical model, analysis, Python simulation, validation against data, and limitations.
+
+Posts are written in Portuguese first. Some of them also have an English version, listed on this side of the site.
+
+## Author
+
+Paulo Henrique Rosa, Mechatronics Engineering student (Control and Automation) at UnB and software developer.
+
+<!-- TODO: write a short introduction (current studies, interests, work as a developer). -->
+
+**TODO:** personal introduction.
+
+## Contact
+
+- GitHub: [paulohenriquerosa](https://github.com/paulohenriquerosa)
+- LinkedIn: [paulo-henrique-rosa](https://www.linkedin.com/in/paulo-henrique-rosa/)
+
+## About the content
+
+Posts are study notes. They may contain errors: corrections and suggestions are welcome as issues in the [blog repository](https://github.com/paulohenriquerosa/under-control).

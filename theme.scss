@@ -548,3 +548,15 @@ main.content svg .edgeLabel span {
 main.content svg .edgeLabel rect {
   fill: var(--bs-body-bg) !important;
 }
+
+// Link para a versão do post no outro idioma, logo abaixo do título.
+main.content a.uc-traducao {
+  display: inline-block;
+  font-size: 0.8125rem;
+  color: var(--uc-muted);
+  text-decoration: none;
+  border: 1px solid var(--uc-rule);
+  border-radius: 999px;
+  padding: 0.15rem 0.7rem;
+  &:hover { color: var(--bs-body-color); border-color: var(--uc-link-line); }
+}

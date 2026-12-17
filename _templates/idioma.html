@@ -1,0 +1,55 @@
+<script>
+// Seletor de idioma e menu em inglês.
+// O Quarto tem um único menu para o site todo. Nas páginas com lang="en",
+// este script troca os rótulos e os links do menu para a versão em inglês.
+// Em qualquer página, o item EN/PT aponta para a tradução quando a página tem
+// um link .uc-traducao, e para a página inicial do outro idioma quando não tem.
+document.addEventListener("DOMContentLoaded", () => {
+  const ingles = document.documentElement.lang.startsWith("en");
+  const meta = document.querySelector('meta[name="quarto:offset"]');
+  const raiz = new URL(meta ? meta.content : "./", window.location.href);
+  const url = (caminho) => new URL(caminho, raiz).href;
+  // O Quarto encurta ".../index.html" para ".../" nos links; compara sem isso.
+  const norma = (href) => href.split(/[?#]/)[0].replace(/index\.html$/, "");
+  const links = Array.from(document.querySelectorAll(".navbar a"));
+  const acha = (caminho) => links.filter((a) => norma(a.href) === norma(url(caminho)));
+
+  const traducao = document.querySelector("a.uc-traducao");
+  const destino = traducao ? traducao.href : url(ingles ? "index.html" : "en/index.html");
+
+  // O item EN/PT é guardado antes das trocas abaixo, que mudam os outros links.
+  const seletores = acha("en/index.html").filter((a) => !a.classList.contains("navbar-brand"));
+  for (const a of seletores) {
+    a.href = destino;
+    a.classList.remove("active");
+    a.setAttribute("hreflang", ingles ? "pt-BR" : "en");
+    a.setAttribute("aria-label", ingles ? "Versão em português" : "English version");
+    const texto = a.querySelector(".menu-text");
+    if (texto) texto.textContent = ingles ? "PT" : "EN";
+  }
+  if (!ingles) return;
+
+  const troca = (de, para, rotulo) => {
+    for (const a of acha(de)) {
+      if (seletores.includes(a)) continue;
+      a.href = url(para);
+      const texto = a.querySelector(".menu-text");
+      if (rotulo && texto) texto.textContent = rotulo;
+    }
+  };
+  troca("index.html", "en/index.html", "Posts");
+  troca("projetos.html", "projetos.html", "Projects");
+  troca("about.html", "en/about.html", "About");
+  troca("index.xml", "en/index.xml");
+
+  // Item ativo do menu e rodapé.
+  for (const a of links) {
+    if (seletores.includes(a)) continue;
+    const ativo = norma(a.href) === norma(window.location.href);
+    if (a.classList.contains("nav-link")) a.classList.toggle("active", ativo);
+  }
+  for (const el of document.querySelectorAll(".nav-footer-right p")) {
+    el.innerHTML = el.innerHTML.replace("Feito com", "Made with");
+  }
+});
+</script>

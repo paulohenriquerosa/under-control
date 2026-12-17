@@ -1,0 +1,10 @@
+# Opções das páginas em inglês. Cada página em inglês carrega este arquivo com
+# metadata-files (veja en/_metadata.yml e o en.qmd de cada post).
+lang: en
+# Caminho relativo ao post (posts/<slug>/en.qmd). As páginas de en/ não têm citações.
+csl: ../../ieee.csl
+toc-title: "On this page"
+crossref:
+  eq-prefix: "Eq."
+  fig-prefix: "Figure"
+  def-prefix: "Definition"
