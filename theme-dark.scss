@@ -1,36 +1,29 @@
 /*-- scss:defaults --*/
 
-$body-bg: #15171a !default;
-$body-color: #d4d6da !default;
-$primary: #7db8e0 !default;
+$body-bg: #000000 !default;
+$body-color: #ededed !default;
+$primary: #ededed !default;
 $link-color: $body-color !default;
-$code-color: #f0a6c8 !default;
-$code-bg: #1d2024 !default;
-$navbar-bg: #0f2e3d !default;
-$navbar-fg: rgba(255, 255, 255, 0.8) !default;
+$code-color: #ededed !default;
+$code-bg: #0a0a0a !default;
+$navbar-bg: #000000 !default;
+$navbar-fg: #a1a1a1 !default;
+$navbar-hl: #ededed !default;
 
 /*-- scss:rules --*/
 
 :root {
-  --uc-rule: rgba(255, 255, 255, 0.12);
-  --uc-muted: rgba(255, 255, 255, 0.62);
-  --uc-faint: rgba(255, 255, 255, 0.5);
-  --uc-link-line: rgba(255, 255, 255, 0.4);
-  --uc-box-bg: rgba(255, 255, 255, 0.04);
-  --uc-accent: #7db8e0;
+  --uc-rule: #2e2e2e;
+  --uc-muted: #a1a1a1;
+  --uc-faint: #878787;
+  --uc-link-line: #666666;
+  --uc-box-bg: #0a0a0a;
+  --uc-chip-bg: #1f1f1f;
+  --uc-code-border: rgba(255, 255, 255, 0.1);
+  --uc-accent: #ffffff;
 }
 
-#title-block-header .title,
-#title-block-header .description {
-  color: #ffffff;
-}
-
-.distill-list .tag {
-  background: #1d4a60;
-  border-color: #2b6280;
-}
-
-#quarto-appendix.default .appendix-heading,
-#quarto-appendix.default h2 {
-  color: rgba(255, 255, 255, 0.7);
+// As figuras PNG têm fundo branco; um canto arredondado evita o recorte seco.
+main.content .cell-output-display img {
+  border-radius: 6px;
 }

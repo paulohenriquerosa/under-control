@@ -164,7 +164,7 @@ Plot.plot({
               {x1: 0, x2: 180, y1: "y1", y2: "y2", fill: "#e8933a", fillOpacity: 0.15}),
     Plot.ruleY([Tai], {stroke: "#888", strokeWidth: 1}),
     Plot.ruleX([taui], {stroke: "#3a9a5b", strokeDasharray: "4,3"}),
-    Plot.line(curva, {x: "t", y: "T", stroke: "#3a87c0", strokeWidth: 2.5}),
+    Plot.line(curva, {x: "t", y: "T", stroke: "currentColor", strokeWidth: 2.5}),
     Plot.dot([tQuente, tFrio].filter(Number.isFinite).map(t => ({t, T: Tai + (T0i - Tai) * Math.exp(-t / taui)})),
              {x: "t", y: "T", r: 4, fill: "#e8933a"})
   ]
@@ -207,7 +207,7 @@ T_analitica = Ta + (T0 - Ta) * np.exp(-t / tau)
 print(f"Erro máximo simulação x solução analítica: {np.max(np.abs(T_sim - T_analitica)):.2e} °C")
 
 fig, ax = plt.subplots(figsize=(7, 3.6))
-ax.plot(t, T_sim, lw=2, color="#3a87c0", label="Simulação (control)")
+ax.plot(t, T_sim, lw=2, color="#171717", label="Simulação (control)")
 ax.axhline(Ta, color="gray", lw=1, label="Ambiente")
 for T_alvo in (60.0, 45.0):
     ax.axhline(T_alvo, color="#e8933a", lw=1, ls="--")
@@ -265,7 +265,7 @@ print(f"RMSE do ajuste: {rmse:.2f} °C")
 fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 4.8), sharex=True,
                                gridspec_kw={"height_ratios": [3, 1]})
 ax1.plot(t_medido, T_medido, "o", ms=4, color="#555", label="Dados (sintéticos)")
-ax1.plot(t, modelo(t, T0_est, tau_est), lw=2, color="#3a87c0", label="Modelo ajustado")
+ax1.plot(t, modelo(t, T0_est, tau_est), lw=2, color="#171717", label="Modelo ajustado")
 ax1.set_ylabel("Temperatura [°C]")
 ax1.set_xlim(0, 60)
 ax1.grid(True, alpha=0.3)

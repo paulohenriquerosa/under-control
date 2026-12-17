@@ -87,7 +87,7 @@ Plot.plot({
   x: {label: "t [s]"},
   y: {label: "y(t)"},
   grid: true,
-  marks: [Plot.line(d3.range(0, 5.01, 0.05).map(t => ({t, y: k * (1 - Math.exp(-t))})), {x: "t", y: "y", stroke: "#3a87c0", strokeWidth: 2})]
+  marks: [Plot.line(d3.range(0, 5.01, 0.05).map(t => ({t, y: k * (1 - Math.exp(-t))})), {x: "t", y: "y", stroke: "currentColor", strokeWidth: 2})]
 })
 ```
 

@@ -1,64 +1,68 @@
 /*-- scss:defaults --*/
 
-// Estilo inspirado no Distill (distill.pub): fonte do sistema sem serifa,
-// cabeçalho escuro e estreito, título grande, byline com filete,
-// legendas pequenas em cinza e apêndice em duas colunas.
+// Estrutura inspirada no Distill (distill.pub) e visual inspirado no site do
+// Next.js: preto e branco, fonte Geist, filetes cinza-claros, títulos com
+// espaçamento negativo entre letras e cantos levemente arredondados.
 
-$font-family-sans-serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif !default;
-$font-family-monospace: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace !default;
+$font-family-sans-serif: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", Arial, sans-serif !default;
+$font-family-monospace: "Geist Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace !default;
 $font-family-base: $font-family-sans-serif !default;
 $headings-font-family: $font-family-sans-serif !default;
-$font-size-root: 17px !default;
+$font-size-root: 16px !default;
 $line-height-base: 1.7 !default;
 $headings-font-weight: 600 !default;
 
 $body-bg: #ffffff !default;
-$body-color: #333333 !default;
-$primary: #1a5a85 !default;
+$body-color: #171717 !default;
+$primary: #171717 !default;
 $link-color: $body-color !default;
-$code-color: #8a2c5c !default;
-$code-bg: #f6f7f8 !default;
+$code-color: #171717 !default;
+$code-bg: #fafafa !default;
 
-$navbar-bg: #0f2e3d !default;
-$navbar-fg: rgba(255, 255, 255, 0.8) !default;
-$navbar-hl: #ffffff !default;
+$navbar-bg: $body-bg !default;
+$navbar-fg: #666666 !default;
+$navbar-hl: #171717 !default;
 
 /*-- scss:rules --*/
 
 :root {
-  --uc-rule: rgba(0, 0, 0, 0.1);
-  --uc-muted: rgba(0, 0, 0, 0.6);
-  --uc-faint: rgba(0, 0, 0, 0.5);
-  --uc-link-line: rgba(0, 0, 0, 0.4);
-  --uc-box-bg: rgba(0, 0, 0, 0.03);
-  --uc-accent: #1a5a85;
+  --uc-rule: #eaeaea;
+  --uc-muted: #666666;
+  --uc-faint: #8f8f8f;
+  --uc-link-line: #a1a1a1;
+  --uc-box-bg: #fafafa;
+  --uc-chip-bg: #f2f2f2;
+  --uc-code-border: rgba(0, 0, 0, 0.08);
+  --uc-accent: #000000;
 }
 
 // Cabeçalho -------------------------------------------------------------
 
 .navbar {
-  min-height: 60px;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  min-height: 64px;
+  border-bottom: 1px solid var(--uc-rule);
+  box-shadow: none;
 }
 
 .navbar-brand .navbar-logo {
-  height: 30px;
-  max-height: 30px;
+  height: 28px;
+  max-height: 28px;
   width: auto;
   margin-right: 10px;
-  border-radius: 7px;
 }
 
 .navbar-title {
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.02em;
 }
 
 .navbar .nav-link .menu-text {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.875rem;
+}
+
+.navbar .nav-link {
+  transition: color 0.15s ease;
 }
 
 // Bloco do título -------------------------------------------------------
@@ -68,19 +72,19 @@ $navbar-hl: #ffffff !default;
 }
 
 #title-block-header .title {
-  font-size: 2.95rem;
+  font-size: 3rem;
   line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  color: #000;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  color: var(--bs-body-color);
   margin-bottom: 0.8rem;
 }
 
 #title-block-header .description {
-  font-size: 1.13rem;
-  font-weight: 300;
-  line-height: 1.55;
-  color: #000;
+  font-size: 1.15rem;
+  font-weight: 400;
+  line-height: 1.6;
+  color: var(--uc-muted);
   margin-bottom: 1.4rem;
 }
 
@@ -89,12 +93,13 @@ $navbar-hl: #ffffff !default;
 }
 
 .quarto-category {
-  font-size: 0.62rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  border: 1px solid var(--uc-rule);
-  color: var(--uc-muted);
-  border-radius: 2px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: none;
+  background: var(--uc-chip-bg);
+  color: var(--bs-body-color);
+  border-radius: 9999px;
+  padding: 0.15rem 0.65rem;
 }
 
 // Byline: filete em cima, rótulos pequenos em caixa alta
@@ -111,10 +116,8 @@ $navbar-hl: #ffffff !default;
 }
 
 .quarto-title-meta-heading {
-  font-size: 0.56rem !important;
+  font-size: 0.75rem !important;
   font-weight: 400 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--uc-faint);
 }
 
@@ -122,7 +125,7 @@ $navbar-hl: #ffffff !default;
 .quarto-title-meta-contents p,
 .quarto-title-meta-author .quarto-title-author-name,
 .quarto-title-meta-author .quarto-title-affiliation {
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 
@@ -144,18 +147,25 @@ main.content a:not(.nav-link):hover {
 }
 
 main.content h2 {
-  font-size: 2.1rem;
+  font-size: 1.75rem;
   line-height: 1.25;
   font-weight: 600;
-  margin-top: 3rem;
-  padding-bottom: 0.9rem;
-  border-bottom: 1px solid var(--uc-rule);
+  letter-spacing: -0.04em;
+  margin-top: 3.5rem;
+  padding-bottom: 0;
+  border-bottom: none;
 }
 
 main.content h3 {
-  font-size: 1.18rem;
-  font-weight: 700;
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin-top: 2rem;
+}
+
+main.content h4 {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .header-section-number {
@@ -172,10 +182,21 @@ main.content h3 {
 }
 
 #toc-title {
-  font-size: 0.62rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--uc-faint);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--bs-body-color);
+}
+
+#TOC .nav-link,
+.sidebar nav[role="doc-toc"] a.nav-link {
+  color: var(--uc-muted);
+}
+
+#TOC .nav-link.active,
+.sidebar nav[role="doc-toc"] a.nav-link.active {
+  color: var(--bs-body-color);
+  font-weight: 500;
+  border-left-color: var(--bs-body-color);
 }
 
 // Figuras e legendas ----------------------------------------------------
@@ -205,7 +226,9 @@ figcaption,
 .remark {
   margin: 1.8rem 0;
   padding: 0.9rem 1.2rem;
+  border: 1px solid var(--uc-rule);
   border-left: 3px solid var(--uc-accent);
+  border-radius: 6px;
   background: var(--uc-box-bg);
 }
 
@@ -226,14 +249,29 @@ mjx-container[display="true"] {
 // Código ----------------------------------------------------------------
 
 div.sourceCode {
-  border: none;
-  border-radius: 2px;
+  border: 1px solid var(--uc-rule);
+  border-radius: 6px;
   background-color: $code-bg;
 }
 
 pre code,
 code {
-  font-size: 0.8em;
+  font-size: 0.85em;
+}
+
+p code:not(.sourceCode),
+li code:not(.sourceCode),
+td code:not(.sourceCode) {
+  background: var(--uc-chip-bg);
+  border: 1px solid var(--uc-code-border);
+  border-radius: 4px;
+  padding: 0.1em 0.3em;
+  color: var(--bs-body-color);
+}
+
+details.code-fold summary {
+  color: var(--uc-muted);
+  font-size: 0.85rem;
 }
 
 .cell-output pre {
@@ -252,8 +290,12 @@ code {
 .figura-interativa > .cell:first-child {
   padding: 1rem 1.2rem 0.5rem;
   background: var(--uc-box-bg);
-  border-top: 1px solid var(--uc-rule);
-  border-bottom: 1px solid var(--uc-rule);
+  border: 1px solid var(--uc-rule);
+  border-radius: 8px;
+}
+
+.figura-interativa input {
+  accent-color: var(--uc-accent);
 }
 
 .figura-interativa form {
@@ -268,8 +310,28 @@ code {
 
 // Callouts sóbrios
 .callout {
-  border-radius: 2px;
+  border-radius: 6px;
   font-size: 0.92rem;
+}
+
+// Tabelas: filetes finos, cabeçalho em cinza
+main.content table {
+  font-size: 0.9rem;
+}
+
+main.content table thead th {
+  color: var(--uc-muted);
+  font-weight: 500;
+  border-bottom: 1px solid var(--uc-rule);
+}
+
+main.content .panel-tabset .nav-link {
+  color: var(--uc-muted);
+  font-size: 0.875rem;
+}
+
+main.content .panel-tabset .nav-link.active {
+  color: var(--bs-body-color);
 }
 
 // Apêndice: rótulos à esquerda, conteúdo pequeno em cinza ------------------
@@ -284,7 +346,8 @@ code {
 #quarto-appendix.default h2 {
   font-size: 0.75rem !important;
   font-weight: 500;
-  color: rgba(0, 0, 0, 0.65);
+  letter-spacing: 0;
+  color: var(--uc-muted);
   border: none;
 }
 
@@ -327,7 +390,8 @@ code {
 
 .distill-list .metadata {
   margin: 8px 0 18px;
-  font-size: 12px;
+  font-size: 13px;
+  color: var(--uc-muted);
   line-height: 1.4;
 }
 
@@ -338,16 +402,14 @@ code {
 
 .distill-list .tag {
   display: inline-block;
-  font-size: 9.6px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.5;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
   max-width: 100%;
-  padding: 3px 6px;
-  color: #fff;
-  background: rgba(15, 46, 61, 0.88);
-  border: 1px solid #0f2e3d;
+  padding: 2px 10px;
+  color: var(--bs-body-color);
+  background: var(--uc-chip-bg);
+  border-radius: 9999px;
 }
 
 .distill-list a.post-link {
@@ -370,9 +432,10 @@ code {
 }
 
 .distill-list .title {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
   margin: 0 0 8px;
   padding: 0;
   border: none;
@@ -436,4 +499,21 @@ code {
 
 .distill-list .anchorjs-link {
   display: none;
+}
+
+.distill-list .tag::first-letter {
+  text-transform: uppercase;
+}
+
+// O Quarto define as categorias do título com seletor mais específico.
+#title-block-header .quarto-categories .quarto-category {
+  font-size: 0.75rem !important;
+  font-weight: 500;
+  text-transform: none !important;
+  border: none !important;
+  border-radius: 9999px !important;
+  background: var(--uc-chip-bg) !important;
+  color: var(--bs-body-color) !important;
+  padding: 0.15rem 0.65rem;
+  opacity: 1;
 }
