@@ -39,7 +39,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Com o ambiente ativo, o Quarto usa o Python do `.venv`. Para ver o site com recarga automática:
+Com o ambiente ativo, o Quarto usa o Python do `.venv`. Fora do terminal (no Obsidian, por exemplo), veja [Python](#python) em Escrever no Obsidian. Para ver o site com recarga automática:
 
 ```bash
 quarto preview
@@ -126,6 +126,44 @@ Os posts são escritos em português. A tradução é opcional e fica na mesma p
 5. Para a capa, salve a figura em inglês como `cover-en.png` (com `image: "cover-en.png"` no front matter). Não use `cover.png`, senão ele sobrescreve a capa do post em português.
 
 O feed da versão em inglês fica em `en/index.xml`.
+
+## Escrever no Obsidian
+
+A pasta do projeto pode ser aberta como cofre do Obsidian ("Open folder as vault"). A pasta `.obsidian/` fica fora do Git.
+
+### Plugin
+
+Instale o [qmd as md](https://github.com/danieltomasz/qmd-as-md-obsidian), versão 0.4 ou superior (pelo BRAT, porque a loja de plugins ainda oferece a 0.3). Ele abre os `.qmd` no editor do Obsidian e roda o `quarto preview` do post aberto. Em Settings > qmd as md:
+
+- **Quarto path:** `/usr/local/bin/quarto` (o Obsidian aberto pelo Dock não enxerga o PATH do terminal).
+- **Templates folder:** `_templates/post-template`. O comando "New Quarto file from preset" passa a oferecer o modelo `index`.
+- **Open Quarto preview in Obsidian:** ligado, com o plugin nativo **Web viewer** ativo (Settings > Core plugins), para a prévia abrir ao lado do texto.
+- **Show Quarto outline:** ligado, para o sumário de seções do post.
+
+### Links e imagens
+
+Em Settings > Files and links:
+
+- **Use [[Wikilinks]]:** desligado. O Quarto não entende `[[...]]` nem `![[...]]`.
+- **New link format:** Relative path to file.
+- **Default location for new attachments:** Same folder as current file, para imagens coladas irem para a pasta do post.
+
+### Python
+
+O Quarto só usa o `.venv` sozinho quando o ambiente está ativo no terminal. Para a prévia do Obsidian executar o código dos posts, crie uma vez o arquivo `_environment.local` na raiz do projeto, com o caminho completo do Python do `.venv`:
+
+```bash
+echo "QUARTO_PYTHON=$PWD/.venv/bin/python" > _environment.local
+```
+
+O arquivo vale só para esta máquina e fica fora do Git. Se o `.venv` for recriado em outro lugar, atualize o caminho.
+
+### Fluxo
+
+1. Crie a pasta do post em `posts/` e, dentro dela, rode "New Quarto file from preset", escolha `index` e dê o nome `index`.
+2. Escreva com a prévia aberta: ela atualiza a cada vez que o arquivo é salvo.
+3. Use a sintaxe do Quarto mesmo onde o Obsidian não a mostra formatada: `::: {.callout-note}` para callouts, `@fig-rotulo` para referências cruzadas e `[@chave]` para citações.
+4. Para publicar, siga os passos de [Criar um post](#criar-um-post): remover `draft: true`, renderizar e fazer commit do post e de `_freeze/`.
 
 ## Publicar
 

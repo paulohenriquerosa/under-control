@@ -26,3 +26,9 @@ Thumbs.db
 
 /.quarto/
 **/*.quarto_ipynb
+
+# Configurações locais: QUARTO_PYTHON em _environment.local (caminho desta máquina)
+/_*.local
+
+# Obsidian (configurações do cofre e da área de trabalho)
+.obsidian/
