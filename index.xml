@@ -425,7 +425,7 @@ Ganho estático: 0.0999 (rad/s)/V</code></pre>
 <div id="fig-malha-aberta" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-malha-aberta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-malha-aberta-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figura&nbsp;1: Resposta da planta a um degrau de 1 V, sem controle. A velocidade se acomoda em cerca de 0,1 rad/s."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-malha-aberta-output-1.png" width="297" height="221" class="figure-img"></a>
+<a href="index_files/figure-html/fig-malha-aberta-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figura&nbsp;1: Resposta da planta a um degrau de 1 V, sem controle. A velocidade se acomoda em cerca de 0,1 rad/s."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-malha-aberta-output-1.png" width="299" height="221" class="figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-malha-aberta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figura&nbsp;1: Resposta da planta a um degrau de 1 V, sem controle. A velocidade se acomoda em cerca de 0,1 rad/s.
@@ -628,7 +628,7 @@ font-style: inherit;"> rad/s"</span>)</span></code></pre></div></div>
 <div id="fig-polos" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-polos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-polos-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figura&nbsp;3: Polos de malha fechada para os três controladores. O PID leva todos os polos para o eixo real, o que elimina a oscilação."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-polos-output-1.png" width="663" height="317" class="figure-img"></a>
+<a href="index_files/figure-html/fig-polos-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figura&nbsp;3: Polos de malha fechada para os três controladores. O PID leva todos os polos para o eixo real, o que elimina a oscilação."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-polos-output-1.png" width="664" height="316" class="figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-polos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figura&nbsp;3: Polos de malha fechada para os três controladores. O PID leva todos os polos para o eixo real, o que elimina a oscilação.
@@ -644,7 +644,7 @@ Figura&nbsp;3: Polos de malha fechada para os três controladores. O PID leva to
 <div id="fig-bode" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-bode-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-bode-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figura&nbsp;4: Diagrama de Bode da malha aberta L(s) = C(s)P(s) com o controlador PID. A linha tracejada marca a frequência de cruzamento de ganho."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-bode-output-1.png" width="662" height="411" class="figure-img"></a>
+<a href="index_files/figure-html/fig-bode-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figura&nbsp;4: Diagrama de Bode da malha aberta L(s) = C(s)P(s) com o controlador PID. A linha tracejada marca a frequência de cruzamento de ganho."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-bode-output-1.png" width="665" height="412" class="figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-bode-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figura&nbsp;4: Diagrama de Bode da malha aberta L(s) = C(s)P(s) com o controlador PID. A linha tracejada marca a frequência de cruzamento de ganho.
@@ -723,7 +723,7 @@ Tabela&nbsp;3: Desempenho em malha fechada, sem saturação, calculado sobre a r
 <div id="fig-comparacao" class="quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-comparacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-comparacao-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figura&nbsp;5: Resposta ao degrau de referência de 1 rad/s com os controladores P, PI e PID, sem limite de tensão. A faixa cinza marca ±2% da referência."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-comparacao-output-1.png" width="662" height="336" class="figure-img"></a>
+<a href="index_files/figure-html/fig-comparacao-output-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figura&nbsp;5: Resposta ao degrau de referência de 1 rad/s com os controladores P, PI e PID, sem limite de tensão. A faixa cinza marca ±2% da referência."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-comparacao-output-1.png" width="664" height="336" class="figure-img"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-comparacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figura&nbsp;5: Resposta ao degrau de referência de 1 rad/s com os controladores P, PI e PID, sem limite de tensão. A faixa cinza marca ±2% da referência.
@@ -1195,7 +1195,7 @@ derivada da medida, sem limite    sobressinal  11.6%  acomodação 1.35 s  pico 
 <div id="fig-windup-1" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full">
 <figure class="quarto-float quarto-subfloat-fig figure page-columns page-full">
 <div aria-describedby="fig-windup-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
-<a href="index_files/figure-html/fig-windup-output-1.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figura&nbsp;6&nbsp;(a): Velocidade"><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-windup-output-1.png" data-ref-parent="fig-windup" width="470" height="317" class="figure-img column-page-right"></a>
+<a href="index_files/figure-html/fig-windup-output-1.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figura&nbsp;6&nbsp;(a): Velocidade"><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-windup-output-1.png" data-ref-parent="fig-windup" width="471" height="317" class="figure-img column-page-right"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-windup-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (a) Velocidade
@@ -1207,7 +1207,7 @@ derivada da medida, sem limite    sobressinal  11.6%  acomodação 1.35 s  pico 
 <div id="fig-windup-2" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full">
 <figure class="quarto-float quarto-subfloat-fig figure page-columns page-full">
 <div aria-describedby="fig-windup-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca" class="page-columns page-full">
-<a href="index_files/figure-html/fig-windup-output-2.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figura&nbsp;6&nbsp;(b): Tensão de armadura"><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-windup-output-2.png" data-ref-parent="fig-windup" width="470" height="317" class="figure-img column-page-right"></a>
+<a href="index_files/figure-html/fig-windup-output-2.png" class="lightbox page-columns page-full" data-gallery="fig-windup" title="Figura&nbsp;6&nbsp;(b): Tensão de armadura"><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-windup-output-2.png" data-ref-parent="fig-windup" width="472" height="317" class="figure-img column-page-right"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-subfloat-caption quarto-subfloat-fig" id="fig-windup-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 (b) Tensão de armadura
@@ -3032,7 +3032,7 @@ font-style: inherit;">0.3</span>)</span>
 <div id="fig-validacao" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
 <div aria-describedby="fig-validacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-validacao-output-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figura&nbsp;8: Diferença entre a simulação discreta (derivada do erro, sem limite de tensão, 1 kHz) e a resposta contínua do PID calculada pela biblioteca control."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-validacao-output-2.png" class="quarto-figure quarto-figure-center figure-img" width="649" height="240"></a>
+<a href="index_files/figure-html/fig-validacao-output-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Figura&nbsp;8: Diferença entre a simulação discreta (derivada do erro, sem limite de tensão, 1 kHz) e a resposta contínua do PID calculada pela biblioteca control."><img src="https://paulohenriquerosa.github.io/under-control/posts/controle-pid-de-velocidade-de-um-motor-cc/index_files/figure-html/fig-validacao-output-2.png" class="quarto-figure quarto-figure-center figure-img" width="652" height="240"></a>
 </div>
 <figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-validacao-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 Figura&nbsp;8: Diferença entre a simulação discreta (derivada do erro, sem limite de tensão, 1 kHz) e a resposta contínua do PID calculada pela biblioteca control.
@@ -3155,7 +3155,7 @@ background-color: null;
 font-style: inherit;">"</span>)</span></code></pre></div></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>Python 3.10.13, numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9, control 0.10.2</code></pre>
+<pre><code>Python 3.14.3, numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, control 0.10.2</code></pre>
 </div>
 </div>
 

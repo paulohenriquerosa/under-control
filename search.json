@@ -74,7 +74,7 @@
     "href": "posts/controle-pid-de-velocidade-de-um-motor-cc/index.html#ambiente-de-execução",
     "title": "Controle PID de velocidade de um motor CC",
     "section": "Ambiente de execução",
-    "text": "Ambiente de execução\n\nOs resultados deste post foram gerados com as versões abaixo.\n\n\nCódigo\nimport sys, scipy, matplotlib\nprint(f\"Python {sys.version.split()[0]}, numpy {np.__version__}, scipy {scipy.__version__}, \"\n      f\"matplotlib {matplotlib.__version__}, control {ct.__version__}\")\n\n\nPython 3.10.13, numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9, control 0.10.2"
+    "text": "Ambiente de execução\n\nOs resultados deste post foram gerados com as versões abaixo.\n\n\nCódigo\nimport sys, scipy, matplotlib\nprint(f\"Python {sys.version.split()[0]}, numpy {np.__version__}, scipy {scipy.__version__}, \"\n      f\"matplotlib {matplotlib.__version__}, control {ct.__version__}\")\n\n\nPython 3.14.3, numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, control 0.10.2"
   },
   {
     "objectID": "index.html",
@@ -228,7 +228,7 @@
     "href": "posts/controle-pid-de-velocidade-de-um-motor-cc/en.html#execution-environment",
     "title": "PID speed control of a DC motor",
     "section": "Execution environment",
-    "text": "Execution environment\n\nThe results in this post were generated with the versions below.\n\n\nCode\nimport sys, scipy, matplotlib\nprint(f\"Python {sys.version.split()[0]}, numpy {np.__version__}, scipy {scipy.__version__}, \"\n      f\"matplotlib {matplotlib.__version__}, control {ct.__version__}\")\n\n\nPython 3.10.13, numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9, control 0.10.2"
+    "text": "Execution environment\n\nThe results in this post were generated with the versions below.\n\n\nCode\nimport sys, scipy, matplotlib\nprint(f\"Python {sys.version.split()[0]}, numpy {np.__version__}, scipy {scipy.__version__}, \"\n      f\"matplotlib {matplotlib.__version__}, control {ct.__version__}\")\n\n\nPython 3.14.3, numpy 2.5.5, scipy 1.18.1, matplotlib 3.11.2, control 0.10.2"
   },
   {
     "objectID": "posts/convolucao-2d/index.html",
